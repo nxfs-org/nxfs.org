@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <title>NXFS: a modern, open-source filesystem written in Rust</title>
+  <meta name="description" content="NXFS is a copy-on-write filesystem written in Rust, with checksums on all data and metadata, instant snapshots, mirroring and RAID-Z. One engine for Linux, bare metal and UEFI. Free software under the GPL.">
+  <meta name="theme-color" content="#05070d">
+  <meta name="color-scheme" content="dark">
+  <link rel="canonical" href="https://nxfs.org/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="NXFS: a modern, open-source filesystem written in Rust">
+  <meta property="og:description" content="NXFS is a copy-on-write filesystem written in Rust, with checksums on all data and metadata, instant snapshots, mirroring and RAID-Z. One engine for Linux, bare metal and UEFI. Free software under the GPL.">
+  <meta property="og:url" content="https://nxfs.org/">
+  <meta property="og:site_name" content="NXFS">
+  <meta property="og:image" content="https://nxfs.org/assets/img/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="NXFS: a modern filesystem written in Rust">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="NXFS: a modern, open-source filesystem written in Rust">
+  <meta name="twitter:description" content="NXFS is a copy-on-write filesystem written in Rust, with checksums on all data and metadata, instant snapshots, mirroring and RAID-Z. One engine for Linux, bare metal and UEFI. Free software under the GPL.">
+  <meta name="twitter:image" content="https://nxfs.org/assets/img/og.png">
+  <meta name="author" content="Vishal Bagade">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareSourceCode",
+    "name": "NXFS",
+    "description": "A modern open-source filesystem written in Rust.",
+    "programmingLanguage": "Rust",
+    "url": "https://nxfs.org/",
+    "author": { "@type": "Person", "name": "Vishal Bagade", "url": "https://vishal.evovhil.com/" }
+  }
+  </script>
+  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/css/nxfs.css">
+  <link rel="stylesheet" href="assets/css/xmas.css">
+  <script defer src="assets/js/xmas.js"></script>
+  <script defer src="assets/js/main.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<div class="blockmap" aria-hidden="true"></div>
+
+<header class="topbar">
+  <div class="wrap">
+    <a class="brand" href="./" aria-label="NXFS home">
+      <img class="mark" src="assets/img/nxfs-mark.svg" alt="" width="20" height="20">
+      <img class="word" src="assets/img/nxfs-wordmark.svg" alt="NXFS" width="73" height="15">
+    </a>
+    <nav class="topnav" aria-label="Pages">
+      <a href="./" aria-current="page">Overview</a>
+      <a href="design.html">Design</a>
+      <a href="testing.html">Testing</a>
+      <a href="benchmarks.html">Benchmarks</a>
+      <a class="ext" href="https://github.com/nxfs-org/nxfs">Source</a>
+    </nav>
+  </div>
+  <div class="progress" aria-hidden="true"></div>
+</header>
+
+<main id="main">
+<section class="hero" id="top" aria-labelledby="hero-title">
+  <div class="wrap hero-grid">
+    <div>
+      <img class="word-xl" src="assets/img/nxfs-wordmark.svg" alt="" width="560" height="115">
+      <h1 id="hero-title"><span class="sr-only">NXFS: </span>A modern filesystem, written in <span class="r">Rust</span>.</h1>
+      <p class="lead">
+        NXFS verifies every block it reads, creates snapshots instantly, and stores data redundantly
+        across drives, in one memory-safe engine for Linux, bare metal and UEFI.
+      </p>
+      <ul class="chips" aria-label="At a glance">
+        <li><span class="chip chip--rust">Written in Rust</span></li>
+        <li><span class="chip chip--info">GPL-2.0</span></li>
+        <li><span class="chip chip--pending">Alpha release</span></li>
+        <li class="xmas-wish"><span class="chip chip--xmas">Happy New Year</span></li>
+      </ul>
+      <a class="scroll-cue" href="#why"><i aria-hidden="true"></i>Why NXFS</a>
+    </div>
+    <div class="panel frame" aria-labelledby="rel-title">
+      <div class="bar">
+        <span class="label" id="rel-title">First public release</span>
+        <span class="label accent"><time datetime="2027-01-01">1 January 2027</time></span>
+      </div>
+      <p class="release">v1.0.0-alpha</p>
+      <p class="mute" style="margin:0 0 1rem">Alpha software: keep a second copy of all data stored on it. Volumes created with this version remain usable with every later version.</p>
+      <ul class="chips" aria-label="Get NXFS" style="margin:0">
+        <li><a class="chip chip--info" href="https://github.com/nxfs-org/nxfs">Source code</a></li>
+        <li><a class="chip chip--info" href="https://crates.io/crates/nxfs">crates.io</a></li>
+        <li><a class="chip chip--info" href="https://github.com/nxfs-org/nxfs/blob/main/docs/GUIDE.md">User guide</a></li>
+      </ul>
+    </div>
+  </div>
+</section>
+<section class="stage" id="why" aria-labelledby="why-t">
+  <div class="wrap">
+    <div class="stage-head reveal">
+      <div class="stamp"><span class="ts">Why NXFS</span></div>
+      <h2 id="why-t">Storage should protect your data by default.</h2>
+      <p class="lead">NXFS combines verification, snapshots and redundancy in the filesystem itself, instead of in separate layers.</p>
+    </div>
+    <div class="grid g3 reveal">
+      <div class="fcard"><h3>Damage is detected</h3><p class="mute" style="margin:0">Many common filesystems do not verify file contents, so a damaged file can be read as if it were intact. NXFS checks data and metadata on every read and returns only verified bytes.</p></div>
+      <div class="fcard"><h3>No journal, no replay</h3><p class="mute" style="margin:0">Each commit moves the whole volume to its new state atomically. After a crash or power failure, the volume can be mounted without a check or a replay.</p></div>
+      <div class="fcard"><h3>One integrated system</h3><p class="mute" style="margin:0">Snapshots, replication, mirroring and RAID-Z are parts of the filesystem and work together, with a single command to manage them.</p></div>
+      <div class="fcard"><h3>Memory safety</h3><p class="mute" style="margin:0">A filesystem interprets untrusted data at the core of a system. The NXFS engine is written in Rust, which prevents common classes of memory errors.</p></div>
+      <div class="fcard"><h3>Independent of the operating system</h3><p class="mute" style="margin:0">The engine is a library that requires only memory and a block device. The same code runs on Linux, on bare metal and under UEFI.</p></div>
+      <div class="fcard"><h3>Open and documented</h3><p class="mute" style="margin:0">Free software under the GPL, version 2, with a <a href="https://github.com/nxfs-org/nxfs/blob/main/docs/v1/FORMAT.md">complete specification</a> of the on-disk format. Commercial licences are available.</p></div>
+    </div>
+  </div>
+</section>
+<section class="stage" id="features" aria-labelledby="features-t">
+  <div class="wrap">
+    <div class="stage-head reveal">
+      <div class="stamp"><span class="ts">Features</span></div>
+      <h2 id="features-t">What is included.</h2>
+      <p class="lead">Available in <code>v1.0.0-alpha</code> through the <code>nxfs</code> command and the FUSE mount.</p>
+    </div>
+    <div class="grid g2 reveal">
+      <div class="caps">
+      <div class="cap"><span class="t">Checksums</span><span class="e">CRC32C on every data and metadata block · detects stale and misplaced blocks</span></div>
+      <div class="cap"><span class="t">Snapshots and clones</span><span class="e">instant, read-only or writable · copies of files share their blocks</span></div>
+      <div class="cap"><span class="t">Replication</span><span class="e">send and receive, full or incremental, to a file or another volume</span></div>
+      <div class="cap"><span class="t">Mirrors and RAID-Z</span><span class="e">two- and three-way mirrors · RAID-Z1 and RAID-Z2 · full stripes, no write hole</span></div>
+      </div>
+      <div class="caps">
+      <div class="cap"><span class="t">Pool management</span><span class="e">scrub, rebuild, replace, add and remove members</span></div>
+      <div class="cap"><span class="t">Check and repair</span><span class="e">complete read-only check · repair only on explicit request · salvage of readable data</span></div>
+      <div class="cap"><span class="t">POSIX file support</span><span class="e">ACLs, extended attributes, hard links, sparse files, preallocation</span></div>
+      <div class="cap"><span class="t">Extensible format</span><span class="e">new features do not require reformatting existing volumes</span></div>
+      </div>
+    </div>
+    <p style="margin-top:1.5rem">Partially available: encrypted subvolumes (experimental, for test data only), LZ4 compression (engine only), and a Linux kernel module (preview, for virtual machines only). <a href="https://github.com/nxfs-org/nxfs/blob/main/docs/FEATURES.md">All features and limitations →</a></p>
+  </div>
+</section>
+<section class="stage" id="start" aria-labelledby="start-t">
+  <div class="wrap split">
+    <div class="stage-head reveal">
+      <div class="stamp"><span class="ts">Get started</span></div>
+      <h2 id="start-t">No spare drive required.</h2>
+      <p class="lead">A volume can be stored in a regular file. Install the command with Cargo, create a volume and mount it.</p>
+      <p class="mute">NXFS requires Linux 5.10 or newer and <code>fusermount3</code>. The <a href="https://github.com/nxfs-org/nxfs/blob/main/docs/GUIDE.md">user guide</a> covers physical drives, pools, backups and troubleshooting.</p>
+    </div>
+    <div class="term reveal">
+      <div class="term-bar"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span>quick start · Linux, Rust 1.100 or newer</span></div>
+<pre><span class="p">$ cargo install nxfs --version 1.0.0-alpha \</span>
+    --locked --features fuse
+
+<span class="c"># 1 GiB, in blocks of 4 KiB</span>
+<span class="p">$ nxfs mkfs disk.img 262144</span>
+<span class="p">$ mkdir -p ~/nxfs</span>
+<span class="c"># runs until unmounted</span>
+<span class="p">$ nxfs mount disk.img ~/nxfs</span>
+
+<span class="c"># in a second terminal</span>
+<span class="p">$ cp -r ~/Documents ~/nxfs/</span>
+<span class="p">$ nxfs snapshot --mount ~/nxfs first --read-only</span>
+<span class="p">$ fusermount3 -u ~/nxfs</span></pre>
+    </div>
+  </div>
+</section>
+<section class="stage" id="tested" aria-labelledby="tested-t">
+  <div class="wrap">
+    <div class="stage-head reveal">
+      <div class="stamp"><span class="ts">Testing</span></div>
+      <h2 id="tested-t">Designed to detect data loss.</h2>
+      <p class="lead">Results of the complete verification of <code>v1.0.0-alpha</code>.</p>
+    </div>
+    <div class="grid g4 reveal">
+      <div class="stat good"><span class="n">9,053</span><span class="k">test jobs, 0 failed</span></div>
+      <div class="stat good"><span class="n">640,000</span><span class="k">damaged volumes opened, 0 panics</span></div>
+      <div class="stat good"><span class="n">24<small>/24</small></span><span class="k">clean after disconnecting a drive during writes (USB flash and NVMe)</span></div>
+      <div class="stat good"><span class="n">0</span><span class="k">failures in pjdfstest, run as root</span></div>
+    </div>
+    <p style="margin-top:1.5rem"><a href="testing.html">Methods, results and untested areas →</a></p>
+  </div>
+</section>
+<section class="stage" id="speed" aria-labelledby="speed-t">
+  <div class="wrap">
+    <div class="stage-head reveal">
+      <div class="stamp"><span class="ts">Performance</span></div>
+      <h2 id="speed-t">Measured, including the weak points.</h2>
+      <p class="lead">Large files are read and written at close to the speed of the drive. Databases, and the first listing of a large directory, are slower than on established filesystems.</p>
+    </div>
+    <p class="reveal"><a href="benchmarks.html">Results against seven other filesystems, with every individual run →</a></p>
+  </div>
+</section>
+<section class="stage" id="roadmap" aria-labelledby="roadmap-t">
+  <div class="wrap">
+    <div class="stage-head reveal">
+      <div class="stamp"><span class="ts">Roadmap</span></div>
+      <h2 id="roadmap-t">Planned development.</h2>
+      <p class="lead">No release dates are given. All items except larger tree nodes can be used with volumes created today.</p>
+    </div>
+    <div class="road">
+      <div class="milestone now reveal"><div class="ph">Now</div><div class="when">v1.0.0-alpha</div>
+        <ul><li>Linux support through FUSE</li><li>Library for bare metal and UEFI</li><li>Format specification</li><li>Complete test suite</li></ul></div>
+      <div class="milestone reveal"><div class="ph">Next</div><div class="when">in progress or planned</div>
+        <ul><li>Compression control for files</li><li>Checking a mounted volume</li><li>Mounting any snapshot by name</li><li>Kernel module: pools and long-term tests</li><li>Independent review of the encryption</li></ul></div>
+      <div class="milestone reveal"><div class="ph">Later</div><div class="when">open for discussion</div>
+        <ul><li>Faster <code>fsync</code> with an intent log</li><li>Parallel modifications</li><li>Zstandard compression</li><li>Quotas</li><li>Larger tree nodes</li></ul></div>
+    </div>
+  </div>
+</section>
+
+<section class="stage oss" id="contribute" aria-labelledby="contribute-t">
+  <div class="wrap">
+    <div class="reveal">
+      <div class="stamp"><span class="ts">Contribute</span></div>
+      <h2 id="contribute-t" class="big-line">Contributions are welcome.</h2>
+      <p class="lead">Practical use on different hardware is the area in which NXFS has the least coverage.</p>
+    </div>
+    <div class="grid g4 reveal" style="margin-top:2rem">
+      <div class="fcard"><h3>Evaluate</h3><p class="mute" style="margin:0">Use NXFS with a copy of your data and <a href="https://github.com/nxfs-org/nxfs/issues">report</a> defects, slow workloads and missing features.</p></div>
+      <div class="fcard"><h3>Test hardware</h3><p class="mute" style="margin:0">Run the <a href="https://github.com/nxfs-org/nxfs/blob/main/docs/TESTING.md">tests</a> on SSDs, hard disks, USB drives and ARM boards, and share the results.</p></div>
+      <div class="fcard"><h3>Develop</h3><p class="mute" style="margin:0">Performance, tools, the kernel module and new platforms offer many areas to work on.</p></div>
+      <div class="fcard"><h3>Document</h3><p class="mute" style="margin:0">Corrections, examples and questions help to improve the documentation.</p></div>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer class="end" aria-labelledby="end-title">
+  <div class="wrap">
+<img class="mark-xl" src="assets/img/nxfs-mark.svg" alt="" width="64" height="64">
+    <h2 id="end-title" class="tuned">Open source<br><span>written in Rust</span></h2>
+    <p class="sig">NXFS v1.0.0-alpha · GPL-2.0-only, commercial licences available · <a href="mailto:hello@nxfs.org">hello@nxfs.org</a></p>
+  </div>
+  <div class="evo-family" role="navigation" aria-label="EVO sites">
+    <span class="evo-family-label">EVO family</span>
+    <a href="https://evovhil.com/">EVO vHIL</a>
+    <a href="https://bms.evovhil.com/">BMS</a>
+    <a href="https://nxfs.org/" aria-current="page">NXFS</a>
+    <a href="https://vishal.evovhil.com/">Vishal Bagade</a>
+    <span class="evo-family-copy">&copy; 2026 Vishal Bagade</span>
+  </div>
+</footer>
+</body>
+</html>

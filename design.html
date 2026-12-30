@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <title>NXFS design: layout, commits, verification and pools</title>
+  <meta name="description" content="How NXFS works: volume layout, B-trees, atomic copy-on-write commits, verification of every block, recovery without a journal, and pools.">
+  <meta name="theme-color" content="#05070d">
+  <meta name="color-scheme" content="dark">
+  <link rel="canonical" href="https://nxfs.org/design.html">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="NXFS design: layout, commits, verification and pools">
+  <meta property="og:description" content="How NXFS works: volume layout, B-trees, atomic copy-on-write commits, verification of every block, recovery without a journal, and pools.">
+  <meta property="og:url" content="https://nxfs.org/design.html">
+  <meta property="og:site_name" content="NXFS">
+  <meta property="og:image" content="https://nxfs.org/assets/img/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="NXFS: a filesystem written entirely in Rust">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="NXFS design: layout, commits, verification and pools">
+  <meta name="twitter:description" content="How NXFS works: volume layout, B-trees, atomic copy-on-write commits, verification of every block, recovery without a journal, and pools.">
+  <meta name="twitter:image" content="https://nxfs.org/assets/img/og.png">
+  <meta name="author" content="Vishal Bagade">
+  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/css/nxfs.css">
+  <link rel="stylesheet" href="assets/css/xmas.css">
+  <script defer src="assets/js/xmas.js"></script>
+  <script defer src="assets/js/main.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<div class="blockmap" aria-hidden="true"></div>
+
+<header class="topbar">
+  <div class="wrap">
+    <a class="brand" href="./" aria-label="NXFS home">
+      <img class="mark" src="assets/img/nxfs-mark.svg" alt="" width="20" height="20">
+      <img class="word" src="assets/img/nxfs-wordmark.svg" alt="NXFS" width="73" height="15">
+    </a>
+    <nav class="topnav" aria-label="Pages">
+      <a href="./">Overview</a>
+      <a href="design.html" aria-current="page">Design</a>
+      <a href="testing.html">Testing</a>
+      <a href="benchmarks.html">Benchmarks</a>
+      <a class="ext" href="https://github.com/nxfs-org/nxfs">Source</a>
+    </nav>
+  </div>
+  <div class="progress" aria-hidden="true"></div>
+</header>
+
+<main id="main">
+<section class="hero" id="top" aria-labelledby="hero-title">
+  <div class="wrap">
+    <div class="stamp"><span class="ts">Design · on-disk format, version 1</span></div>
+    <h1 id="hero-title">How NXFS keeps<br>data <span class="o">consistent</span>.</h1>
+    <p class="lead">NXFS is a copy-on-write B-tree filesystem. It does not overwrite data that the current state of the volume uses, it verifies every block, and it moves the whole volume to its next state with a single small write.</p>
+    <ul class="chips" aria-label="At a glance"><li><span class="chip chip--rust">Rust · no_std engine</span></li><li><span class="chip chip--info">Format version 1</span></li><li><span class="chip chip--pending">Alpha release</span></li></ul>
+    <a class="scroll-cue" href="#layout"><i aria-hidden="true"></i>Volume layout</a>
+  </div>
+</section>
+<section class="stage" id="layout" aria-labelledby="layout-t">
+  <div class="wrap split">
+    <div class="stage-head reveal">
+      <div class="stamp"><span class="ts">1 · Volume layout</span></div>
+      <h2 id="layout-t">Fixed locations, stored more than once.</h2>
+      <p class="lead">A volume is an array of 4&nbsp;KiB blocks. The label and the commit ring are stored at both ends. The space between them holds all trees and file data, divided into groups of 1&nbsp;GiB by default.</p>
+      <p class="mute">The label is written only when a device is formatted or added to a pool. All variable information is stored in the commit slots and therefore changes together with a commit. All integers are little-endian on every platform.</p>
+    </div>
+    <div class="rows reveal" aria-label="Block map of a volume of N blocks">
+      <div class="row"><span class="what">Boot area</span><span class="res">0–15</span><span class="meta">never accessed by the engine</span></div>
+      <div class="row"><span class="what">Label, copy 0</span><span class="res">16</span><span class="meta">identity, block size, group size</span></div>
+      <div class="row"><span class="what">Commit ring A</span><span class="res">17–32</span><span class="meta">16 slots; one read of 68 KiB finds the newest commit</span></div>
+      <div class="row"><span class="what">Label, copy 1</span><span class="res">48</span><span class="meta">blocks 33–47 and 49–63 are reserved</span></div>
+      <div class="row"><span class="what">Data region</span><span class="res">64…N−18</span><span class="meta">trees, bitmaps and file data</span></div>
+      <div class="row"><span class="what">Label, copy 2</span><span class="res">N−17</span><span class="meta"></span></div>
+      <div class="row"><span class="what">Commit ring B</span><span class="res">N−16…N−1</span><span class="meta">second copy of every commit slot</span></div>
+    </div>
+  </div>
+</section>
+<section class="stage" id="trees" aria-labelledby="trees-t">
+  <div class="wrap split">
+    <div class="stage-head reveal">
+      <div class="stamp"><span class="ts">2 · Trees</span></div>
+      <h2 id="trees-t">One structure for all metadata.</h2>
+      <p class="lead">All metadata is stored in B-trees with 4&nbsp;KiB nodes. A commit slot points to the roots of the volume trees and thereby defines the complete state of the volume.</p>
+      <p class="mute">Keys consist of 17 bytes: object, type and offset. A pointer contains the address, the generation and the checksum of its child, so it identifies exactly one version of that node.</p>
+    </div>
+    <div class="caps reveal">
+      <div class="cap"><span class="t">Root tree</span><span class="e">roots of the subvolumes and the checksum tree</span></div>
+      <div class="cap"><span class="t">Extent tree</span><span class="e">reference counts and owners of shared data and nodes</span></div>
+      <div class="cap"><span class="t">Group tree</span><span class="e">space usage and free-space bitmaps of each group</span></div>
+      <div class="cap"><span class="t">Checksum tree</span><span class="e">CRC32C of every written data block</span></div>
+      <div class="cap"><span class="t">Device tree</span><span class="e">pools only: members and placement of data</span></div>
+      <div class="cap"><span class="t">Subvolume trees</span><span class="e">files, directories, extents and attributes; one tree for each subvolume or snapshot</span></div>
+      </div>
+  </div>
+</section>
+<section class="stage" id="commit" aria-labelledby="commit-t">
+  <div class="wrap split">
+    <div class="stage-head reveal">
+      <div class="stamp"><span class="ts">3 · Commit</span></div>
+      <h2 id="commit-t">A single write changes the state.</h2>
+      <p class="lead">Changes are written to free blocks. A commit then publishes them by writing one slot, in two copies. Until that write is complete, the previous state remains valid.</p>
+      <p class="mute">A commit of any size on a single device requires two flushes. It is reported as complete only when the slot is present in both rings.</p>
+    </div>
+    <div class="term reveal">
+      <div class="term-bar"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span>commit sequence</span></div>
+<pre><span class="c"># 1. new state</span>
+write nodes, bitmaps and data to unused blocks
+<span class="c"># 2. first flush</span>
+flush the device
+<span class="c"># 3. publish</span>
+write slot (generation mod 16) to ring A
+write the same slot to ring B
+<span class="c"># 4. second flush</span>
+flush the device: the new state is durable</pre>
+    </div>
+  </div>
+  <div class="wrap">
+    <div class="grid g3 reveal" style="margin-top:2rem">
+      <div class="fcard"><h3>Freed blocks are kept</h3><p class="mute" style="margin:0">Blocks freed by a commit are normally reused only three commits later, so the four most recent states remain complete.</p></div>
+      <div class="fcard"><h3>Large deletions</h3><p class="mute" style="margin:0">Deleting a large file or a snapshot takes effect immediately. The space is then released in limited steps, which continue after a restart.</p></div>
+      <div class="fcard"><h3>Durability</h3><p class="mute" style="margin:0">The FUSE mount commits every 5 seconds by default, and on every <code>fsync</code>. After a power failure, the volume reflects its state at a single point in time.</p></div>
+    </div>
+  </div>
+</section>
+<section class="stage" id="checksums" aria-labelledby="checksums-t">
+  <div class="wrap split">
+    <div class="stage-head reveal">
+      <div class="stamp"><span class="ts">4 · Verification</span></div>
+      <h2 id="checksums-t">Each block proves its identity.</h2>
+      <p class="lead">A checksum detects altered bytes. It does not detect a valid block that was written to the wrong location, or an outdated version of the right one. Metadata nodes therefore also record their identity.</p>
+      <p class="mute">Every pointer contains the checksum of its target. An older version of a node is rejected even if it is intact and at the correct address. If the pool holds a valid copy, it is used and the damaged one is repaired.</p>
+    </div>
+    <div class="term reveal">
+      <div class="term-bar"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span>node header</span></div>
+<pre>magic          node type
+crc            CRC32C of the node
+volume uuid    # belongs to this volume?
+own address    # written to the right place?
+owner          # belongs to this tree?
+generation     # current version?
+level          # expected depth?
+low, high key  # within the range of its parent?</pre>
+    </div>
+  </div>
+</section>
+<section class="stage" id="recovery" aria-labelledby="recovery-t">
+  <div class="wrap split">
+    <div class="stage-head reveal">
+      <div class="stamp"><span class="ts">5 · Recovery</span></div>
+      <h2 id="recovery-t">Selection instead of replay.</h2>
+      <p class="lead">When a volume is mounted, NXFS selects the newest commit slot that is valid. An interruption at any point leaves either the previous state or the new one.</p>
+      <p class="mute">If the evidence is ambiguous, for example because a slot that may contain a newer commit cannot be read, the volume is mounted read-only and the condition is reported.</p>
+    </div>
+    <div class="rows reveal" aria-label="State of the volume after an error">
+      <div class="row"><span class="what">Call rejected</span><span class="res">no change</span><span class="meta">invalid arguments or insufficient space</span></div>
+      <div class="row"><span class="what">Error before the slot is written</span><span class="res">no change</span><span class="meta">the previous commit remains valid</span></div>
+      <div class="row"><span class="what">Error while the slot is written</span><span class="res"><span style="color:var(--st-untested)">undetermined</span></span><span class="meta">no further changes are accepted; the next mount determines the valid state</span></div>
+    </div>
+  </div>
+  <div class="wrap">
+    <div class="gaps reveal">
+      <div class="gap-item"><span class="chip chip--info">Requirement</span><span class="t">The drive must honour flushes</span><p>When a flush completes, all preceding writes must be on stable storage. Writes between two flushes may be completed in any order.</p></div>
+      <div class="gap-item"><span class="chip chip--pass">Tested</span><span class="t">Interruption at every write</span><p>The tests interrupt operations at every individual write, including reordered and partial writes. See <a href="testing.html">Testing</a>.</p></div>
+    </div>
+  </div>
+</section>
+<section class="stage" id="pools" aria-labelledby="pools-t">
+  <div class="wrap split">
+    <div class="stage-head reveal">
+      <div class="stamp"><span class="ts">6 · Pools</span></div>
+      <h2 id="pools-t">Redundancy across drives.</h2>
+      <p class="lead">A pool stores one volume on up to 16 devices. Data is stored as a two-way or three-way mirror, or with single or double parity (RAID-Z1, RAID-Z2). Metadata in RAID-Z pools is mirrored.</p>
+      <p class="mute">RAID-Z always writes complete rows. Existing parity is never read and modified, so an interrupted write cannot damage older data (no write hole).</p>
+    </div>
+    <div class="caps reveal">
+      <div class="cap"><span class="t">Failed member</span><span class="e">the pool continues as long as all data remains readable</span></div>
+      <div class="cap"><span class="t">Returning member</span><span class="e">is resynchronised in the background</span></div>
+      <div class="cap"><span class="t">Diverged members</span><span class="e">are never merged automatically; an explicit choice is required</span></div>
+      <div class="cap"><span class="t">Scrub</span><span class="e">verifies all copies and repairs damaged ones</span></div>
+      <div class="cap"><span class="t">Replace, add, remove</span><span class="e">members can be changed without recreating the pool</span></div>
+      </div>
+  </div>
+</section>
+<section class="stage" id="future" aria-labelledby="future-t">
+  <div class="wrap split">
+    <div class="stage-head reveal">
+      <div class="stamp"><span class="ts">7 · Compatibility</span></div>
+      <h2 id="future-t">Designed to be extended.</h2>
+      <p class="lead">Volumes created with <code>v1.0.0-alpha</code> remain usable with every later version. New features do not require a conversion or a new volume, with rare and optional exceptions.</p>
+      <p class="mute">The rules are part of the specification: <a href="https://github.com/nxfs-org/nxfs/blob/main/docs/v1/FORMAT.md">on-disk format</a>, <a href="https://github.com/nxfs-org/nxfs/blob/main/docs/v1/COMPATIBILITY.md">compatibility</a>, <a href="https://github.com/nxfs-org/nxfs/blob/main/docs/v1/SPACE.md">space accounting</a>, <a href="https://github.com/nxfs-org/nxfs/blob/main/docs/v1/POOLS.md">pools</a> and <a href="https://github.com/nxfs-org/nxfs/blob/main/docs/v1/REPAIR.md">repair</a>.</p>
+    </div>
+    <div class="rows reveal" aria-label="Newer volumes in an older version">
+      <div class="row"><span class="what">Feature irrelevant to an older version</span><span class="res">full access</span><span class="meta">the volume works normally</span></div>
+      <div class="row"><span class="what">Feature that affects modifications</span><span class="res">read-only</span><span class="meta">an older version can still read the data</span></div>
+      <div class="row"><span class="what">Feature that affects reading</span><span class="res">refused</span><span class="meta">the message names the feature; nothing is changed</span></div>
+    </div>
+  </div>
+</section>
+</main>
+
+<!-- ═══════════════════════════ END ═══════════════════════════ -->
+<footer class="end" aria-labelledby="end-title" data-ts="design" data-log="end">
+  <div class="wrap">
+<h2 id="end-title" class="tuned">The complete <span>specification</span></h2>
+    <p class="lead">Every byte of the format is documented in the <a href="https://github.com/nxfs-org/nxfs/tree/main/docs/v1">source repository</a>.</p>
+  </div>
+  <div class="evo-family" role="navigation" aria-label="EVO sites">
+    <span class="evo-family-label">EVO family</span>
+    <a href="https://evovhil.com/">EVO vHIL</a>
+    <a href="https://bms.evovhil.com/">BMS</a>
+    <a href="https://nxfs.org/" aria-current="page">NXFS</a>
+    <a href="https://vishal.evovhil.com/">Vishal Bagade</a>
+    <span class="evo-family-copy">&copy; 2026 Vishal Bagade</span>
+  </div>
+</footer>
+</body>
+</html>

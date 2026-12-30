@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <title>NXFS benchmarks: every value of every run</title>
+  <meta name="description" content="NXFS compared with ext4, XFS, Btrfs, ZFS, bcachefs, F2FS and NTFS: five runs each, all individual values, configuration and weaknesses.">
+  <meta name="theme-color" content="#05070d">
+  <meta name="color-scheme" content="dark">
+  <link rel="canonical" href="https://nxfs.org/benchmarks.html">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="NXFS benchmarks: every value of every run">
+  <meta property="og:description" content="NXFS compared with ext4, XFS, Btrfs, ZFS, bcachefs, F2FS and NTFS: five runs each, all individual values, configuration and weaknesses.">
+  <meta property="og:url" content="https://nxfs.org/benchmarks.html">
+  <meta property="og:site_name" content="NXFS">
+  <meta property="og:image" content="https://nxfs.org/assets/img/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="NXFS: a modern filesystem written in Rust">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="NXFS benchmarks: every value of every run">
+  <meta name="twitter:description" content="NXFS compared with ext4, XFS, Btrfs, ZFS, bcachefs, F2FS and NTFS: five runs each, all individual values, configuration and weaknesses.">
+  <meta name="twitter:image" content="https://nxfs.org/assets/img/og.png">
+  <meta name="author" content="Vishal Bagade">
+  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/css/nxfs.css">
+  <link rel="stylesheet" href="assets/css/xmas.css">
+  <script defer src="assets/js/xmas.js"></script>
+  <script defer src="assets/js/main.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<div class="blockmap" aria-hidden="true"></div>
+
+<header class="topbar">
+  <div class="wrap">
+    <a class="brand" href="./" aria-label="NXFS home">
+      <img class="mark" src="assets/img/nxfs-mark.svg" alt="" width="20" height="20">
+      <img class="word" src="assets/img/nxfs-wordmark.svg" alt="NXFS" width="73" height="15">
+    </a>
+    <nav class="topnav" aria-label="Pages">
+      <a href="./">Overview</a>
+      <a href="design.html">Design</a>
+      <a href="testing.html">Testing</a>
+      <a href="benchmarks.html" aria-current="page">Benchmarks</a>
+      <a class="ext" href="https://github.com/nxfs-org/nxfs">Source</a>
+    </nav>
+  </div>
+  <div class="progress" aria-hidden="true"></div>
+</header>
+
+<main id="main">
+<section class="hero" id="top" aria-labelledby="hero-title">
+  <div class="wrap">
+    <div class="stamp"><span class="ts">Benchmarks · v1.0.0-alpha</span></div>
+    <h1 id="hero-title">Every value of <span class="o">every run</span>.</h1>
+    <p class="lead">NXFS compared with seven other filesystems. All individual results are shown, including those in which NXFS is slower.</p>
+    <ul class="chips" aria-label="At a glance"><li><span class="chip chip--info"><a href="assets/data/benchmarks.csv" download>All runs · CSV</a></span></li><li><span class="chip chip--info"><a href="assets/data/benchmarks.json" download>All runs · JSON</a></span></li></ul>
+    <a class="scroll-cue" href="#summary"><i aria-hidden="true"></i>Summary</a>
+  </div>
+</section>
+<section class="stage" id="summary" aria-labelledby="summary-t">
+  <div class="wrap">
+    <div class="stage-head reveal">
+      <div class="stamp"><span class="ts">Summary</span></div>
+      <h2 id="summary-t">Strengths and weaknesses.</h2>
+      <p class="lead">Measured on 28 December 2026. Both computers show the same pattern.</p>
+    </div>
+    <div class="grid g2 reveal">
+      <div class="fcard"><h3>Large files</h3><p class="mute" style="margin:0">Read and written at close to the speed of the drive, in the kernel and through FUSE.</p></div>
+      <div class="fcard"><h3>Creating and renaming files</h3><p class="mute" style="margin:0">With the kernel module, comparable to established filesystems. Through FUSE, creation is about as fast as with ntfs-3g and renaming considerably faster, but both are slower than in the kernel.</p></div>
+      <div class="fcard"><h3>Databases</h3><p class="mute" style="margin:0">The weakest workload. In SQLite, NXFS is the slowest of the filesystems in the kernel, and slower than ntfs-3g through FUSE.</p></div>
+      <div class="fcard"><h3>First listing of a large directory</h3><p class="mute" style="margin:0">Slower than most other filesystems until the directory is cached.</p></div>
+    </div>
+  </div>
+</section>
+<section class="stage" id="method" aria-labelledby="method-t">
+  <div class="wrap">
+    <div class="stage-head reveal">
+      <div class="stamp"><span class="ts">Method</span></div>
+      <h2 id="method-t">How the results were obtained.</h2>
+      <p class="lead">The same virtual machine, drive and program for all filesystems.</p>
+    </div>
+    <div class="grid g2 reveal">
+      <div class="fcard"><h3>Environment</h3><p class="mute" style="margin:0">A virtual machine with Linux 7.0, 4 processors and 6 GiB of memory on an older laptop (Intel Core i7-6820HK). The volume is an 8 GiB file on an NVMe drive, opened without the host page cache.</p></div>
+      <div class="fcard"><h3>Five rounds</h3><p class="mute" style="margin:0">Each round uses a new volume and a different order. No value was discarded. Each run started only once the drive had reached its normal speed.</p></div>
+      <div class="fcard"><h3>Equal durability</h3><p class="mute" style="margin:0">Every <code>fsync</code> waits for the drive on every filesystem. No option that reduces data safety was used.</p></div>
+      <div class="fcard"><h3>Different levels of verification</h3><p class="mute" style="margin:0">NXFS, Btrfs, ZFS and bcachefs verify file contents. ext4 and XFS verify only their metadata, F2FS a part of it, and ntfs-3g neither.</p></div>
+      <div class="fcard"><h3>Compression disabled</h3><p class="mute" style="margin:0">The test data is random. The results do not describe the effect of compression.</p></div>
+      <div class="fcard"><h3>Results depend on the hardware</h3><p class="mute" style="margin:0">Compare the values with each other rather than with other benchmarks. <a href="https://github.com/nxfs-org/nxfs/blob/main/docs/SPEED.md">Methodology in detail</a>.</p></div>
+    </div>
+  </div>
+</section>
+<section class="stage" id="kernel" aria-labelledby="kernel-t">
+  <div class="wrap">
+    <div class="stage-head reveal">
+      <div class="stamp"><span class="ts">Series 1 · in the kernel</span></div>
+      <h2 id="kernel-t">Kernel filesystems.</h2>
+      <p class="lead">The NXFS values are those of the <strong class="hi">preview</strong> kernel module, which must not be used for production data. NXFS through FUSE was also measured in this series; those values are included in the data files.</p>
+    </div>
+<!-- BENCH kernel -->
+<h3 class="reveal">Configuration</h3><div class="tscroll reveal"><table class="bench opts"><thead><tr><th>Filesystem</th><th>Interface</th><th>Data checksums</th><th>Compression</th><th>Mount options, as reported by the kernel</th></tr></thead><tbody>
+<tr class="us"><th scope="row">NXFS kernel</th><td>kernel module (preview)</td><td>CRC32C</td><td>off</td><td class="mono">nxfs rw,noatime</td></tr>
+<tr><th scope="row">Btrfs</th><td>Linux kernel</td><td>CRC32C</td><td>off</td><td class="mono">btrfs rw,noatime,discard=async,space_cache=v2,subvolid=5,subvol=/</td></tr>
+<tr><th scope="row">ZFS 128K</th><td>kernel module, recordsize 128K</td><td>fletcher4</td><td>off</td><td class="mono">zfs rw,noatime,xattr,noacl,casesensitive</td></tr>
+<tr><th scope="row">ZFS 4K</th><td>kernel module, recordsize 4K</td><td>fletcher4</td><td>off</td><td class="mono">zfs rw,noatime,xattr,noacl,casesensitive</td></tr>
+<tr><th scope="row">bcachefs</th><td>kernel module (DKMS)</td><td>CRC32C</td><td>off</td><td class="mono">bcachefs rw,noatime</td></tr>
+<tr><th scope="row">XFS</th><td>Linux kernel</td><td>none (metadata: yes)</td><td>not available</td><td class="mono">xfs rw,noatime,inode64,logbufs=8,logbsize=32k,noquota</td></tr>
+<tr><th scope="row">ext4</th><td>Linux kernel</td><td>none (metadata: yes)</td><td>not available</td><td class="mono">ext4 rw,noatime</td></tr>
+<tr><th scope="row">F2FS</th><td>Linux kernel</td><td>none (metadata: partial)</td><td>off</td><td class="mono">f2fs rw,lazytime,noatime,background_gc=on,nogc_merge,discard,discard_unit=block,user_xattr,inline_xattr,acl,inline_data,inline_dentry,flush_merge,barrier,extent_cache,mode=adaptive,active_logs=6,alloc_mode=reuse,checkpoint_merge,fsync_mode=posix,memory=normal,errors=continue,lookup_mode=perf</td></tr>
+</tbody></table></div>
+<section class="btest reveal" id="kernel-create_per_s"><h3>Create empty files</h3><p class="mute">Create 20,000 empty files in one directory.</p><div class="perf wide"><div><div class="m"><span>Median of 5 runs</span><b>files/s</b></div>
+<div class="b prev"><span>Btrfs</span><span class="t"><i style="width:100.0%"></i></span><span class="v">64,530</span></div>
+<div class="b prev"><span>XFS</span><span class="t"><i style="width:85.9%"></i></span><span class="v">55,422</span></div>
+<div class="b"><span>NXFS kernel</span><span class="t"><i style="width:83.6%"></i></span><span class="v">53,961</span></div>
+<div class="b prev"><span>F2FS</span><span class="t"><i style="width:74.5%"></i></span><span class="v">48,091</span></div>
+<div class="b prev"><span>ZFS 128K</span><span class="t"><i style="width:65.7%"></i></span><span class="v">42,386</span></div>
+<div class="b prev"><span>ext4</span><span class="t"><i style="width:65.5%"></i></span><span class="v">42,275</span></div>
+<div class="b prev"><span>ZFS 4K</span><span class="t"><i style="width:65.3%"></i></span><span class="v">42,106</span></div>
+<div class="b prev"><span>bcachefs</span><span class="t"><i style="width:53.0%"></i></span><span class="v">34,173</span></div>
+</div></div><div class="tscroll"><table class="bench"><thead><tr><th scope="col">Filesystem</th><th scope="col">Run 1</th><th scope="col">Run 2</th><th scope="col">Run 3</th><th scope="col">Run 4</th><th scope="col">Run 5</th><th scope="col">Median</th></tr></thead><tbody><tr class="us"><th scope="row">NXFS kernel</th><td>54,610</td><td>53,961</td><td>54,451</td><td>53,947</td><td>53,895</td><td class="med">53,961</td></tr><tr><th scope="row">Btrfs</th><td>64,255</td><td>64,530</td><td>63,943</td><td>65,167</td><td>64,999</td><td class="med">64,530</td></tr><tr><th scope="row">ZFS 128K</th><td>42,757</td><td>41,241</td><td>42,386</td><td>42,265</td><td>42,701</td><td class="med">42,386</td></tr><tr><th scope="row">ZFS 4K</th><td>42,013</td><td>42,765</td><td>43,474</td><td>42,106</td><td>42,047</td><td class="med">42,106</td></tr><tr><th scope="row">bcachefs</th><td>34,560</td><td>34,173</td><td>34,412</td><td>33,561</td><td>34,082</td><td class="med">34,173</td></tr><tr><th scope="row">XFS</th><td>57,128</td><td>53,176</td><td>55,753</td><td>54,461</td><td>55,422</td><td class="med">55,422</td></tr><tr><th scope="row">ext4</th><td>42,257</td><td>42,651</td><td>41,944</td><td>42,549</td><td>42,275</td><td class="med">42,275</td></tr><tr><th scope="row">F2FS</th><td>47,870</td><td>48,572</td><td>48,091</td><td>46,743</td><td>48,689</td><td class="med">48,091</td></tr></tbody></table></div></section>
+<section class="btest reveal" id="kernel-rename_per_s"><h3>Rename files</h3><p class="mute">Rename each of them.</p><div class="perf wide"><div><div class="m"><span>Median of 5 runs</span><b>files/s</b></div>
+<div class="b prev"><span>XFS</span><span class="t"><i style="width:100.0%"></i></span><span class="v">77,593</span></div>
+<div class="b"><span>NXFS kernel</span><span class="t"><i style="width:66.6%"></i></span><span class="v">51,684</span></div>
+<div class="b prev"><span>Btrfs</span><span class="t"><i style="width:59.4%"></i></span><span class="v">46,062</span></div>
+<div class="b prev"><span>ext4</span><span class="t"><i style="width:55.9%"></i></span><span class="v">43,371</span></div>
+<div class="b prev"><span>ZFS 4K</span><span class="t"><i style="width:54.4%"></i></span><span class="v">42,217</span></div>
+<div class="b prev"><span>ZFS 128K</span><span class="t"><i style="width:53.8%"></i></span><span class="v">41,766</span></div>
+<div class="b prev"><span>F2FS</span><span class="t"><i style="width:50.3%"></i></span><span class="v">39,063</span></div>
+<div class="b prev"><span>bcachefs</span><span class="t"><i style="width:48.7%"></i></span><span class="v">37,763</span></div>
+</div></div><div class="tscroll"><table class="bench"><thead><tr><th scope="col">Filesystem</th><th scope="col">Run 1</th><th scope="col">Run 2</th><th scope="col">Run 3</th><th scope="col">Run 4</th><th scope="col">Run 5</th><th scope="col">Median</th></tr></thead><tbody><tr class="us"><th scope="row">NXFS kernel</th><td>53,804</td><td>50,556</td><td>51,579</td><td>51,684</td><td>52,504</td><td class="med">51,684</td></tr><tr><th scope="row">Btrfs</th><td>46,385</td><td>45,733</td><td>45,558</td><td>46,062</td><td>46,718</td><td class="med">46,062</td></tr><tr><th scope="row">ZFS 128K</th><td>42,753</td><td>40,860</td><td>41,536</td><td>41,766</td><td>42,296</td><td class="med">41,766</td></tr><tr><th scope="row">ZFS 4K</th><td>42,217</td><td>43,049</td><td>42,236</td><td>41,720</td><td>41,502</td><td class="med">42,217</td></tr><tr><th scope="row">bcachefs</th><td>37,627</td><td>38,442</td><td>37,763</td><td>38,070</td><td>36,372</td><td class="med">37,763</td></tr><tr><th scope="row">XFS</th><td>77,593</td><td>77,227</td><td>78,369</td><td>77,896</td><td>75,980</td><td class="med">77,593</td></tr><tr><th scope="row">ext4</th><td>43,654</td><td>43,371</td><td>42,270</td><td>42,082</td><td>43,474</td><td class="med">43,371</td></tr><tr><th scope="row">F2FS</th><td>38,974</td><td>39,318</td><td>39,321</td><td>39,063</td><td>39,001</td><td class="med">39,063</td></tr></tbody></table></div></section>
+<section class="btest reveal" id="kernel-unlink_per_s"><h3>Delete files</h3><p class="mute">Delete each of them.</p><div class="perf wide"><div><div class="m"><span>Median of 5 runs</span><b>files/s</b></div>
+<div class="b prev"><span>ext4</span><span class="t"><i style="width:100.0%"></i></span><span class="v">117,876</span></div>
+<div class="b prev"><span>F2FS</span><span class="t"><i style="width:85.5%"></i></span><span class="v">100,767</span></div>
+<div class="b prev"><span>XFS</span><span class="t"><i style="width:56.7%"></i></span><span class="v">66,851</span></div>
+<div class="b prev"><span>Btrfs</span><span class="t"><i style="width:50.9%"></i></span><span class="v">60,005</span></div>
+<div class="b"><span>NXFS kernel</span><span class="t"><i style="width:46.6%"></i></span><span class="v">54,957</span></div>
+<div class="b prev"><span>ZFS 4K</span><span class="t"><i style="width:36.0%"></i></span><span class="v">42,486</span></div>
+<div class="b prev"><span>ZFS 128K</span><span class="t"><i style="width:35.6%"></i></span><span class="v">41,957</span></div>
+<div class="b prev"><span>bcachefs</span><span class="t"><i style="width:33.3%"></i></span><span class="v">39,207</span></div>
+</div></div><div class="tscroll"><table class="bench"><thead><tr><th scope="col">Filesystem</th><th scope="col">Run 1</th><th scope="col">Run 2</th><th scope="col">Run 3</th><th scope="col">Run 4</th><th scope="col">Run 5</th><th scope="col">Median</th></tr></thead><tbody><tr class="us"><th scope="row">NXFS kernel</th><td>54,978</td><td>53,999</td><td>55,223</td><td>54,957</td><td>54,486</td><td class="med">54,957</td></tr><tr><th scope="row">Btrfs</th><td>60,411</td><td>60,005</td><td>57,930</td><td>60,201</td><td>58,881</td><td class="med">60,005</td></tr><tr><th scope="row">ZFS 128K</th><td>42,448</td><td>42,188</td><td>41,957</td><td>41,251</td><td>41,634</td><td class="med">41,957</td></tr><tr><th scope="row">ZFS 4K</th><td>42,603</td><td>42,765</td><td>42,486</td><td>41,726</td><td>40,641</td><td class="med">42,486</td></tr><tr><th scope="row">bcachefs</th><td>39,322</td><td>39,207</td><td>39,301</td><td>38,588</td><td>38,814</td><td class="med">39,207</td></tr><tr><th scope="row">XFS</th><td>67,702</td><td>66,408</td><td>66,155</td><td>66,851</td><td>69,410</td><td class="med">66,851</td></tr><tr><th scope="row">ext4</th><td>116,520</td><td>119,430</td><td>117,230</td><td>117,876</td><td>118,052</td><td class="med">117,876</td></tr><tr><th scope="row">F2FS</th><td>100,256</td><td>100,810</td><td>101,420</td><td>99,630</td><td>100,767</td><td class="med">100,767</td></tr></tbody></table></div></section>
+<section class="btest reveal" id="kernel-stat_per_s"><h3>Read attributes (stat)</h3><p class="mute">Read the attributes of each of them.</p><div class="perf wide"><div><div class="m"><span>Median of 5 runs</span><b>files/s</b></div>
+<div class="b"><span>NXFS kernel</span><span class="t"><i style="width:100.0%"></i></span><span class="v">301,464</span></div>
+<div class="b prev"><span>bcachefs</span><span class="t"><i style="width:99.2%"></i></span><span class="v">298,936</span></div>
+<div class="b prev"><span>ext4</span><span class="t"><i style="width:98.5%"></i></span><span class="v">297,060</span></div>
+<div class="b prev"><span>Btrfs</span><span class="t"><i style="width:98.0%"></i></span><span class="v">295,419</span></div>
+<div class="b prev"><span>XFS</span><span class="t"><i style="width:97.6%"></i></span><span class="v">294,255</span></div>
+<div class="b prev"><span>F2FS</span><span class="t"><i style="width:97.3%"></i></span><span class="v">293,460</span></div>
+<div class="b prev"><span>ZFS 128K</span><span class="t"><i style="width:87.8%"></i></span><span class="v">264,703</span></div>
+<div class="b prev"><span>ZFS 4K</span><span class="t"><i style="width:87.4%"></i></span><span class="v">263,544</span></div>
+</div></div><div class="tscroll"><table class="bench"><thead><tr><th scope="col">Filesystem</th><th scope="col">Run 1</th><th scope="col">Run 2</th><th scope="col">Run 3</th><th scope="col">Run 4</th><th scope="col">Run 5</th><th scope="col">Median</th></tr></thead><tbody><tr class="us"><th scope="row">NXFS kernel</th><td>302,444</td><td>288,170</td><td>302,270</td><td>293,013</td><td>301,464</td><td class="med">301,464</td></tr><tr><th scope="row">Btrfs</th><td>300,359</td><td>294,635</td><td>288,704</td><td>295,419</td><td>297,895</td><td class="med">295,419</td></tr><tr><th scope="row">ZFS 128K</th><td>265,045</td><td>256,584</td><td>264,703</td><td>262,088</td><td>265,746</td><td class="med">264,703</td></tr><tr><th scope="row">ZFS 4K</th><td>263,544</td><td>264,505</td><td>264,136</td><td>256,084</td><td>263,133</td><td class="med">263,544</td></tr><tr><th scope="row">bcachefs</th><td>298,257</td><td>300,714</td><td>299,090</td><td>298,936</td><td>295,308</td><td class="med">298,936</td></tr><tr><th scope="row">XFS</th><td>294,605</td><td>289,206</td><td>287,925</td><td>294,255</td><td>294,873</td><td class="med">294,255</td></tr><tr><th scope="row">ext4</th><td>297,060</td><td>297,904</td><td>295,367</td><td>296,817</td><td>298,397</td><td class="med">297,060</td></tr><tr><th scope="row">F2FS</th><td>278,960</td><td>291,347</td><td>293,460</td><td>294,336</td><td>299,585</td><td class="med">293,460</td></tr></tbody></table></div></section>
+<section class="btest reveal" id="kernel-readdir_entries_per_s"><h3>List a directory</h3><p class="mute">List the directory 20 times.</p><div class="perf wide"><div><div class="m"><span>Median of 5 runs</span><b>entries/s</b></div>
+<div class="b prev"><span>XFS</span><span class="t"><i style="width:100.0%"></i></span><span class="v">5,852,255</span></div>
+<div class="b"><span>NXFS kernel</span><span class="t"><i style="width:92.8%"></i></span><span class="v">5,431,973</span></div>
+<div class="b prev"><span>F2FS</span><span class="t"><i style="width:90.2%"></i></span><span class="v">5,278,732</span></div>
+<div class="b prev"><span>Btrfs</span><span class="t"><i style="width:75.8%"></i></span><span class="v">4,437,538</span></div>
+<div class="b prev"><span>ZFS 4K</span><span class="t"><i style="width:63.9%"></i></span><span class="v">3,741,381</span></div>
+<div class="b prev"><span>ZFS 128K</span><span class="t"><i style="width:63.8%"></i></span><span class="v">3,734,205</span></div>
+<div class="b prev"><span>ext4</span><span class="t"><i style="width:51.0%"></i></span><span class="v">2,983,445</span></div>
+<div class="b prev"><span>bcachefs</span><span class="t"><i style="width:31.8%"></i></span><span class="v">1,859,681</span></div>
+</div></div><div class="tscroll"><table class="bench"><thead><tr><th scope="col">Filesystem</th><th scope="col">Run 1</th><th scope="col">Run 2</th><th scope="col">Run 3</th><th scope="col">Run 4</th><th scope="col">Run 5</th><th scope="col">Median</th></tr></thead><tbody><tr class="us"><th scope="row">NXFS kernel</th><td>5,431,973</td><td>5,175,524</td><td>5,447,484</td><td>4,886,230</td><td>5,442,709</td><td class="med">5,431,973</td></tr><tr><th scope="row">Btrfs</th><td>4,497,363</td><td>4,446,260</td><td>4,160,668</td><td>4,422,151</td><td>4,437,538</td><td class="med">4,437,538</td></tr><tr><th scope="row">ZFS 128K</th><td>3,802,730</td><td>3,498,872</td><td>3,775,490</td><td>3,734,205</td><td>3,579,626</td><td class="med">3,734,205</td></tr><tr><th scope="row">ZFS 4K</th><td>3,741,381</td><td>3,770,273</td><td>3,768,236</td><td>3,618,616</td><td>3,738,406</td><td class="med">3,741,381</td></tr><tr><th scope="row">bcachefs</th><td>1,855,924</td><td>1,874,871</td><td>1,859,528</td><td>1,878,297</td><td>1,859,681</td><td class="med">1,859,681</td></tr><tr><th scope="row">XFS</th><td>5,833,210</td><td>5,587,409</td><td>5,901,735</td><td>5,852,255</td><td>5,899,925</td><td class="med">5,852,255</td></tr><tr><th scope="row">ext4</th><td>2,962,951</td><td>2,983,445</td><td>2,973,380</td><td>2,993,448</td><td>3,011,665</td><td class="med">2,983,445</td></tr><tr><th scope="row">F2FS</th><td>4,756,238</td><td>5,278,732</td><td>5,326,152</td><td>5,238,354</td><td>5,342,924</td><td class="med">5,278,732</td></tr></tbody></table></div></section>
+<section class="btest reveal" id="kernel-small_files_per_s"><h3>Write files of 4 KiB</h3><p class="mute">Write 10,000 files in 20 directories, then <code>sync</code> and <code>fsync</code> of the directory.</p><div class="perf wide"><div><div class="m"><span>Median of 5 runs</span><b>files/s</b></div>
+<div class="b prev"><span>F2FS</span><span class="t"><i style="width:100.0%"></i></span><span class="v">23,636</span></div>
+<div class="b prev"><span>Btrfs</span><span class="t"><i style="width:88.6%"></i></span><span class="v">20,931</span></div>
+<div class="b prev"><span>ext4</span><span class="t"><i style="width:85.2%"></i></span><span class="v">20,148</span></div>
+<div class="b prev"><span>ZFS 128K</span><span class="t"><i style="width:83.8%"></i></span><span class="v">19,803</span></div>
+<div class="b prev"><span>ZFS 4K</span><span class="t"><i style="width:81.9%"></i></span><span class="v">19,361</span></div>
+<div class="b"><span>NXFS kernel</span><span class="t"><i style="width:80.3%"></i></span><span class="v">18,971</span></div>
+<div class="b prev"><span>XFS</span><span class="t"><i style="width:55.9%"></i></span><span class="v">13,203</span></div>
+<div class="b prev"><span>bcachefs</span><span class="t"><i style="width:53.3%"></i></span><span class="v">12,597</span></div>
+</div></div><div class="tscroll"><table class="bench"><thead><tr><th scope="col">Filesystem</th><th scope="col">Run 1</th><th scope="col">Run 2</th><th scope="col">Run 3</th><th scope="col">Run 4</th><th scope="col">Run 5</th><th scope="col">Median</th></tr></thead><tbody><tr class="us"><th scope="row">NXFS kernel</th><td>18,971</td><td>18,983</td><td>17,939</td><td>17,911</td><td>19,023</td><td class="med">18,971</td></tr><tr><th scope="row">Btrfs</th><td>19,772</td><td>21,230</td><td>21,894</td><td>20,816</td><td>20,931</td><td class="med">20,931</td></tr><tr><th scope="row">ZFS 128K</th><td>18,710</td><td>20,240</td><td>19,955</td><td>19,590</td><td>19,803</td><td class="med">19,803</td></tr><tr><th scope="row">ZFS 4K</th><td>20,234</td><td>20,065</td><td>19,361</td><td>19,247</td><td>18,172</td><td class="med">19,361</td></tr><tr><th scope="row">bcachefs</th><td>12,905</td><td>12,409</td><td>12,693</td><td>12,043</td><td>12,597</td><td class="med">12,597</td></tr><tr><th scope="row">XFS</th><td>13,203</td><td>13,108</td><td>13,174</td><td>13,583</td><td>13,331</td><td class="med">13,203</td></tr><tr><th scope="row">ext4</th><td>18,075</td><td>13,213</td><td>21,041</td><td>20,148</td><td>21,384</td><td class="med">20,148</td></tr><tr><th scope="row">F2FS</th><td>22,811</td><td>23,636</td><td>24,899</td><td>25,073</td><td>23,454</td><td class="med">23,636</td></tr></tbody></table></div></section>
+<section class="btest reveal" id="kernel-cold_ls_ms"><h3>List a directory tree, cold cache</h3><p class="mute"><code>ls -lR</code> of these files after a remount. Lower is better.</p><div class="perf wide"><div><div class="m"><span>Median of 5 runs</span><b>ms</b></div>
+<div class="b prev"><span>XFS</span><span class="t"><i style="width:46.8%"></i></span><span class="v">207</span></div>
+<div class="b prev"><span>ext4</span><span class="t"><i style="width:49.3%"></i></span><span class="v">218</span></div>
+<div class="b prev"><span>ZFS 4K</span><span class="t"><i style="width:52.0%"></i></span><span class="v">230</span></div>
+<div class="b prev"><span>ZFS 128K</span><span class="t"><i style="width:52.9%"></i></span><span class="v">234</span></div>
+<div class="b prev"><span>Btrfs</span><span class="t"><i style="width:54.3%"></i></span><span class="v">240</span></div>
+<div class="b prev"><span>bcachefs</span><span class="t"><i style="width:62.9%"></i></span><span class="v">278</span></div>
+<div class="b"><span>NXFS kernel</span><span class="t"><i style="width:79.6%"></i></span><span class="v">352</span></div>
+<div class="b prev"><span>F2FS</span><span class="t"><i style="width:100.0%"></i></span><span class="v">442</span></div>
+</div></div><div class="tscroll"><table class="bench"><thead><tr><th scope="col">Filesystem</th><th scope="col">Run 1</th><th scope="col">Run 2</th><th scope="col">Run 3</th><th scope="col">Run 4</th><th scope="col">Run 5</th><th scope="col">Median</th></tr></thead><tbody><tr class="us"><th scope="row">NXFS kernel</th><td>352</td><td>376</td><td>351</td><td>340</td><td>365</td><td class="med">352</td></tr><tr><th scope="row">Btrfs</th><td>237</td><td>240</td><td>238</td><td>246</td><td>252</td><td class="med">240</td></tr><tr><th scope="row">ZFS 128K</th><td>239</td><td>234</td><td>238</td><td>233</td><td>230</td><td class="med">234</td></tr><tr><th scope="row">ZFS 4K</th><td>225</td><td>229</td><td>238</td><td>230</td><td>234</td><td class="med">230</td></tr><tr><th scope="row">bcachefs</th><td>299</td><td>278</td><td>303</td><td>277</td><td>275</td><td class="med">278</td></tr><tr><th scope="row">XFS</th><td>281</td><td>202</td><td>200</td><td>213</td><td>207</td><td class="med">207</td></tr><tr><th scope="row">ext4</th><td>212</td><td>207</td><td>221</td><td>306</td><td>218</td><td class="med">218</td></tr><tr><th scope="row">F2FS</th><td>442</td><td>385</td><td>458</td><td>446</td><td>232</td><td class="med">442</td></tr></tbody></table></div></section>
+<section class="btest reveal" id="kernel-seq_write_MiBs"><h3>Write a large file</h3><p class="mute">512 MiB in calls of 1 MiB, then <code>fsync</code>.</p><div class="perf wide"><div><div class="m"><span>Median of 5 runs</span><b>MiB/s</b></div>
+<div class="b prev"><span>XFS</span><span class="t"><i style="width:100.0%"></i></span><span class="v">1,074</span></div>
+<div class="b"><span>NXFS kernel</span><span class="t"><i style="width:98.7%"></i></span><span class="v">1,060</span></div>
+<div class="b prev"><span>ZFS 128K</span><span class="t"><i style="width:98.1%"></i></span><span class="v">1,054</span></div>
+<div class="b prev"><span>ext4</span><span class="t"><i style="width:94.2%"></i></span><span class="v">1,012</span></div>
+<div class="b prev"><span>bcachefs</span><span class="t"><i style="width:85.3%"></i></span><span class="v">916</span></div>
+<div class="b prev"><span>ZFS 4K</span><span class="t"><i style="width:63.1%"></i></span><span class="v">678</span></div>
+<div class="b prev"><span>F2FS</span><span class="t"><i style="width:61.9%"></i></span><span class="v">665</span></div>
+<div class="b prev"><span>Btrfs</span><span class="t"><i style="width:61.0%"></i></span><span class="v">655</span></div>
+</div></div><div class="tscroll"><table class="bench"><thead><tr><th scope="col">Filesystem</th><th scope="col">Run 1</th><th scope="col">Run 2</th><th scope="col">Run 3</th><th scope="col">Run 4</th><th scope="col">Run 5</th><th scope="col">Median</th></tr></thead><tbody><tr class="us"><th scope="row">NXFS kernel</th><td>1,128</td><td>1,073</td><td>1,050</td><td>1,060</td><td>1,052</td><td class="med">1,060</td></tr><tr><th scope="row">Btrfs</th><td>656</td><td>637</td><td>655</td><td>684</td><td>636</td><td class="med">655</td></tr><tr><th scope="row">ZFS 128K</th><td>1,148</td><td>1,054</td><td>933</td><td>1,020</td><td>1,112</td><td class="med">1,054</td></tr><tr><th scope="row">ZFS 4K</th><td>705</td><td>678</td><td>638</td><td>481</td><td>692</td><td class="med">678</td></tr><tr><th scope="row">bcachefs</th><td>856</td><td>962</td><td>916</td><td>895</td><td>934</td><td class="med">916</td></tr><tr><th scope="row">XFS</th><td>1,040</td><td>1,075</td><td>1,072</td><td>1,074</td><td>1,139</td><td class="med">1,074</td></tr><tr><th scope="row">ext4</th><td>997</td><td>1,002</td><td>1,042</td><td>1,040</td><td>1,012</td><td class="med">1,012</td></tr><tr><th scope="row">F2FS</th><td>649</td><td>689</td><td>665</td><td>647</td><td>676</td><td class="med">665</td></tr></tbody></table></div></section>
+<section class="btest reveal" id="kernel-read_MiBs"><h3>Read a large file</h3><p class="mute">512 MiB, after a remount.</p><div class="perf wide"><div><div class="m"><span>Median of 5 runs</span><b>MiB/s</b></div>
+<div class="b prev"><span>F2FS</span><span class="t"><i style="width:100.0%"></i></span><span class="v">1,342</span></div>
+<div class="b prev"><span>XFS</span><span class="t"><i style="width:99.7%"></i></span><span class="v">1,338</span></div>
+<div class="b prev"><span>ext4</span><span class="t"><i style="width:96.3%"></i></span><span class="v">1,293</span></div>
+<div class="b"><span>NXFS kernel</span><span class="t"><i style="width:94.2%"></i></span><span class="v">1,264</span></div>
+<div class="b prev"><span>Btrfs</span><span class="t"><i style="width:93.1%"></i></span><span class="v">1,249</span></div>
+<div class="b prev"><span>ZFS 128K</span><span class="t"><i style="width:91.7%"></i></span><span class="v">1,230</span></div>
+<div class="b prev"><span>bcachefs</span><span class="t"><i style="width:78.1%"></i></span><span class="v">1,048</span></div>
+<div class="b prev"><span>ZFS 4K</span><span class="t"><i style="width:35.0%"></i></span><span class="v">470</span></div>
+</div></div><div class="tscroll"><table class="bench"><thead><tr><th scope="col">Filesystem</th><th scope="col">Run 1</th><th scope="col">Run 2</th><th scope="col">Run 3</th><th scope="col">Run 4</th><th scope="col">Run 5</th><th scope="col">Median</th></tr></thead><tbody><tr class="us"><th scope="row">NXFS kernel</th><td>1,266</td><td>1,264</td><td>1,264</td><td>1,258</td><td>1,252</td><td class="med">1,264</td></tr><tr><th scope="row">Btrfs</th><td>1,199</td><td>1,284</td><td>1,229</td><td>1,249</td><td>1,260</td><td class="med">1,249</td></tr><tr><th scope="row">ZFS 128K</th><td>1,167</td><td>1,155</td><td>1,320</td><td>1,237</td><td>1,230</td><td class="med">1,230</td></tr><tr><th scope="row">ZFS 4K</th><td>503</td><td>470</td><td>461</td><td>458</td><td>490</td><td class="med">470</td></tr><tr><th scope="row">bcachefs</th><td>994</td><td>1,163</td><td>1,303</td><td>969</td><td>1,048</td><td class="med">1,048</td></tr><tr><th scope="row">XFS</th><td>1,338</td><td>1,333</td><td>1,341</td><td>1,330</td><td>1,366</td><td class="med">1,338</td></tr><tr><th scope="row">ext4</th><td>1,293</td><td>1,312</td><td>1,313</td><td>1,181</td><td>1,230</td><td class="med">1,293</td></tr><tr><th scope="row">F2FS</th><td>1,326</td><td>1,380</td><td>1,337</td><td>1,342</td><td>1,378</td><td class="med">1,342</td></tr></tbody></table></div></section>
+<section class="btest reveal" id="kernel-rand4k_fsync_iops"><h3>Write 4 KiB and fsync</h3><p class="mute">At random positions of a 64 MiB file, for 8 seconds.</p><div class="perf wide"><div><div class="m"><span>Median of 5 runs</span><b>writes/s</b></div>
+<div class="b prev"><span>F2FS</span><span class="t"><i style="width:100.0%"></i></span><span class="v">526</span></div>
+<div class="b prev"><span>ZFS 4K</span><span class="t"><i style="width:78.3%"></i></span><span class="v">412</span></div>
+<div class="b prev"><span>ZFS 128K</span><span class="t"><i style="width:76.8%"></i></span><span class="v">404</span></div>
+<div class="b"><span>NXFS kernel</span><span class="t"><i style="width:48.3%"></i></span><span class="v">254</span></div>
+<div class="b prev"><span>bcachefs</span><span class="t"><i style="width:45.1%"></i></span><span class="v">237</span></div>
+<div class="b prev"><span>Btrfs</span><span class="t"><i style="width:43.9%"></i></span><span class="v">231</span></div>
+<div class="b prev"><span>XFS</span><span class="t"><i style="width:40.5%"></i></span><span class="v">213</span></div>
+<div class="b prev"><span>ext4</span><span class="t"><i style="width:33.3%"></i></span><span class="v">175</span></div>
+</div></div><div class="tscroll"><table class="bench"><thead><tr><th scope="col">Filesystem</th><th scope="col">Run 1</th><th scope="col">Run 2</th><th scope="col">Run 3</th><th scope="col">Run 4</th><th scope="col">Run 5</th><th scope="col">Median</th></tr></thead><tbody><tr class="us"><th scope="row">NXFS kernel</th><td>250</td><td>260</td><td>244</td><td>273</td><td>254</td><td class="med">254</td></tr><tr><th scope="row">Btrfs</th><td>220</td><td>207</td><td>263</td><td>231</td><td>266</td><td class="med">231</td></tr><tr><th scope="row">ZFS 128K</th><td>414</td><td>401</td><td>404</td><td>404</td><td>417</td><td class="med">404</td></tr><tr><th scope="row">ZFS 4K</th><td>396</td><td>412</td><td>415</td><td>419</td><td>398</td><td class="med">412</td></tr><tr><th scope="row">bcachefs</th><td>239</td><td>251</td><td>237</td><td>230</td><td>236</td><td class="med">237</td></tr><tr><th scope="row">XFS</th><td>221</td><td>212</td><td>219</td><td>211</td><td>213</td><td class="med">213</td></tr><tr><th scope="row">ext4</th><td>173</td><td>178</td><td>175</td><td>178</td><td>175</td><td class="med">175</td></tr><tr><th scope="row">F2FS</th><td>487</td><td>601</td><td>536</td><td>430</td><td>526</td><td class="med">526</td></tr></tbody></table></div></section>
+<section class="btest reveal" id="kernel-rewrite4k_round1_per_s"><h3>Random 4 KiB overwrites, first pass</h3><p class="mute">4,096 writes into a 256 MiB file, then one <code>fsync</code>.</p><div class="perf wide"><div><div class="m"><span>Median of 5 runs</span><b>writes/s</b></div>
+<div class="b prev"><span>ZFS 4K</span><span class="t"><i style="width:100.0%"></i></span><span class="v">76,436</span></div>
+<div class="b prev"><span>F2FS</span><span class="t"><i style="width:89.5%"></i></span><span class="v">68,382</span></div>
+<div class="b prev"><span>XFS</span><span class="t"><i style="width:83.3%"></i></span><span class="v">63,637</span></div>
+<div class="b prev"><span>Btrfs</span><span class="t"><i style="width:65.1%"></i></span><span class="v">49,783</span></div>
+<div class="b prev"><span>ext4</span><span class="t"><i style="width:52.4%"></i></span><span class="v">40,020</span></div>
+<div class="b"><span>NXFS kernel</span><span class="t"><i style="width:49.2%"></i></span><span class="v">37,610</span></div>
+<div class="b prev"><span>ZFS 128K</span><span class="t"><i style="width:23.3%"></i></span><span class="v">17,837</span></div>
+<div class="b prev"><span>bcachefs</span><span class="t"><i style="width:18.4%"></i></span><span class="v">14,083</span></div>
+</div></div><div class="tscroll"><table class="bench"><thead><tr><th scope="col">Filesystem</th><th scope="col">Run 1</th><th scope="col">Run 2</th><th scope="col">Run 3</th><th scope="col">Run 4</th><th scope="col">Run 5</th><th scope="col">Median</th></tr></thead><tbody><tr class="us"><th scope="row">NXFS kernel</th><td>35,784</td><td>37,610</td><td>38,132</td><td>37,914</td><td>32,256</td><td class="med">37,610</td></tr><tr><th scope="row">Btrfs</th><td>46,029</td><td>52,850</td><td>53,080</td><td>46,343</td><td>49,783</td><td class="med">49,783</td></tr><tr><th scope="row">ZFS 128K</th><td>19,618</td><td>13,190</td><td>19,621</td><td>17,837</td><td>13,874</td><td class="med">17,837</td></tr><tr><th scope="row">ZFS 4K</th><td>75,081</td><td>81,767</td><td>77,693</td><td>76,436</td><td>71,751</td><td class="med">76,436</td></tr><tr><th scope="row">bcachefs</th><td>15,825</td><td>14,303</td><td>13,752</td><td>14,083</td><td>13,862</td><td class="med">14,083</td></tr><tr><th scope="row">XFS</th><td>51,921</td><td>74,405</td><td>92,311</td><td>63,637</td><td>45,650</td><td class="med">63,637</td></tr><tr><th scope="row">ext4</th><td>49,252</td><td>21,347</td><td>46,762</td><td>40,020</td><td>35,647</td><td class="med">40,020</td></tr><tr><th scope="row">F2FS</th><td>53,378</td><td>81,604</td><td>68,382</td><td>82,610</td><td>59,790</td><td class="med">68,382</td></tr></tbody></table></div></section>
+<section class="btest reveal" id="kernel-rewrite4k_round6_per_s"><h3>Random 4 KiB overwrites, sixth pass</h3><p class="mute">The same file after five earlier passes, to show the effect of fragmentation.</p><div class="perf wide"><div><div class="m"><span>Median of 5 runs</span><b>writes/s</b></div>
+<div class="b prev"><span>XFS</span><span class="t"><i style="width:100.0%"></i></span><span class="v">123,493</span></div>
+<div class="b prev"><span>F2FS</span><span class="t"><i style="width:90.4%"></i></span><span class="v">111,646</span></div>
+<div class="b prev"><span>ext4</span><span class="t"><i style="width:66.4%"></i></span><span class="v">82,032</span></div>
+<div class="b prev"><span>ZFS 4K</span><span class="t"><i style="width:64.5%"></i></span><span class="v">79,601</span></div>
+<div class="b prev"><span>Btrfs</span><span class="t"><i style="width:31.5%"></i></span><span class="v">38,843</span></div>
+<div class="b"><span>NXFS kernel</span><span class="t"><i style="width:22.2%"></i></span><span class="v">27,431</span></div>
+<div class="b prev"><span>bcachefs</span><span class="t"><i style="width:11.9%"></i></span><span class="v">14,725</span></div>
+<div class="b prev"><span>ZFS 128K</span><span class="t"><i style="width:6.6%"></i></span><span class="v">8,134</span></div>
+</div></div><div class="tscroll"><table class="bench"><thead><tr><th scope="col">Filesystem</th><th scope="col">Run 1</th><th scope="col">Run 2</th><th scope="col">Run 3</th><th scope="col">Run 4</th><th scope="col">Run 5</th><th scope="col">Median</th></tr></thead><tbody><tr class="us"><th scope="row">NXFS kernel</th><td>26,970</td><td>27,431</td><td>28,312</td><td>26,389</td><td>27,611</td><td class="med">27,431</td></tr><tr><th scope="row">Btrfs</th><td>38,843</td><td>41,008</td><td>40,981</td><td>36,967</td><td>37,934</td><td class="med">38,843</td></tr><tr><th scope="row">ZFS 128K</th><td>12,103</td><td>8,134</td><td>11,556</td><td>2,696</td><td>1,084</td><td class="med">8,134</td></tr><tr><th scope="row">ZFS 4K</th><td>79,849</td><td>73,407</td><td>79,601</td><td>76,669</td><td>83,107</td><td class="med">79,601</td></tr><tr><th scope="row">bcachefs</th><td>14,725</td><td>16,054</td><td>12,964</td><td>14,573</td><td>15,234</td><td class="med">14,725</td></tr><tr><th scope="row">XFS</th><td>123,765</td><td>124,493</td><td>120,309</td><td>123,493</td><td>118,813</td><td class="med">123,493</td></tr><tr><th scope="row">ext4</th><td>82,032</td><td>19,461</td><td>88,345</td><td>85,625</td><td>77,535</td><td class="med">82,032</td></tr><tr><th scope="row">F2FS</th><td>111,585</td><td>118,169</td><td>103,471</td><td>114,820</td><td>111,646</td><td class="med">111,646</td></tr></tbody></table></div></section>
+<section class="btest reveal" id="kernel-sqlite_updates_per_s"><h3>SQLite</h3><p class="mute">40 transactions of 500 random updates each, in WAL mode.</p><div class="perf wide"><div><div class="m"><span>Median of 5 runs</span><b>rows/s</b></div>
+<div class="b prev"><span>ext4</span><span class="t"><i style="width:100.0%"></i></span><span class="v">37,203</span></div>
+<div class="b prev"><span>F2FS</span><span class="t"><i style="width:93.5%"></i></span><span class="v">34,779</span></div>
+<div class="b prev"><span>XFS</span><span class="t"><i style="width:92.6%"></i></span><span class="v">34,442</span></div>
+<div class="b prev"><span>ZFS 128K</span><span class="t"><i style="width:62.3%"></i></span><span class="v">23,166</span></div>
+<div class="b prev"><span>ZFS 4K</span><span class="t"><i style="width:55.1%"></i></span><span class="v">20,504</span></div>
+<div class="b prev"><span>Btrfs</span><span class="t"><i style="width:54.6%"></i></span><span class="v">20,302</span></div>
+<div class="b prev"><span>bcachefs</span><span class="t"><i style="width:54.3%"></i></span><span class="v">20,200</span></div>
+<div class="b"><span>NXFS kernel</span><span class="t"><i style="width:42.5%"></i></span><span class="v">15,825</span></div>
+</div></div><div class="tscroll"><table class="bench"><thead><tr><th scope="col">Filesystem</th><th scope="col">Run 1</th><th scope="col">Run 2</th><th scope="col">Run 3</th><th scope="col">Run 4</th><th scope="col">Run 5</th><th scope="col">Median</th></tr></thead><tbody><tr class="us"><th scope="row">NXFS kernel</th><td>15,626</td><td>16,927</td><td>16,354</td><td>15,264</td><td>15,825</td><td class="med">15,825</td></tr><tr><th scope="row">Btrfs</th><td>20,302</td><td>20,849</td><td>18,994</td><td>20,504</td><td>20,122</td><td class="med">20,302</td></tr><tr><th scope="row">ZFS 128K</th><td>23,756</td><td>8,845</td><td>23,564</td><td>23,166</td><td>5,960</td><td class="med">23,166</td></tr><tr><th scope="row">ZFS 4K</th><td>20,103</td><td>20,820</td><td>19,912</td><td>21,527</td><td>20,504</td><td class="med">20,504</td></tr><tr><th scope="row">bcachefs</th><td>20,200</td><td>20,066</td><td>19,065</td><td>20,592</td><td>20,452</td><td class="med">20,200</td></tr><tr><th scope="row">XFS</th><td>36,776</td><td>34,442</td><td>32,075</td><td>32,896</td><td>34,758</td><td class="med">34,442</td></tr><tr><th scope="row">ext4</th><td>37,203</td><td>9,472</td><td>38,475</td><td>38,048</td><td>35,835</td><td class="med">37,203</td></tr><tr><th scope="row">F2FS</th><td>33,628</td><td>36,203</td><td>34,779</td><td>34,808</td><td>34,767</td><td class="med">34,779</td></tr></tbody></table></div></section>
+<!-- /BENCH kernel -->
+  </div>
+</section>
+<section class="stage" id="fuse" aria-labelledby="fuse-t">
+  <div class="wrap">
+    <div class="stage-head reveal">
+      <div class="stamp"><span class="ts">Series 2 · through FUSE</span></div>
+      <h2 id="fuse-t">FUSE filesystems.</h2>
+      <p class="lead">FUSE is the supported interface of <code>v1.0.0-alpha</code>. It is compared with ntfs-3g 2022.10.3, using the option <code>big_writes</code>, in five separate rounds.</p>
+    </div>
+<!-- BENCH fuse -->
+<h3 class="reveal">Configuration</h3><div class="tscroll reveal"><table class="bench opts"><thead><tr><th>Filesystem</th><th>Interface</th><th>Data checksums</th><th>Compression</th><th>Mount options, as reported by the kernel</th></tr></thead><tbody>
+<tr class="us"><th scope="row">NXFS FUSE</th><td>FUSE</td><td>CRC32C</td><td>off</td><td class="mono">fuse rw,nosuid,nodev,noatime,user_id=0,group_id=0,default_permissions,allow_other</td></tr>
+<tr><th scope="row">NTFS (ntfs-3g)</th><td>FUSE</td><td>none</td><td>off</td><td class="mono">fuseblk rw,noatime,user_id=0,group_id=0,allow_other,blksize=4096</td></tr>
+</tbody></table></div>
+<section class="btest reveal" id="fuse-create_per_s"><h3>Create empty files</h3><p class="mute">Create 20,000 empty files in one directory.</p><div class="perf wide"><div><div class="m"><span>Median of 5 runs</span><b>files/s</b></div>
+<div class="b"><span>NXFS FUSE</span><span class="t"><i style="width:100.0%"></i></span><span class="v">13,886</span></div>
+<div class="b prev"><span>NTFS (ntfs-3g)</span><span class="t"><i style="width:93.3%"></i></span><span class="v">12,956</span></div>
+</div></div><div class="tscroll"><table class="bench"><thead><tr><th scope="col">Filesystem</th><th scope="col">Run 1</th><th scope="col">Run 2</th><th scope="col">Run 3</th><th scope="col">Run 4</th><th scope="col">Run 5</th><th scope="col">Median</th></tr></thead><tbody><tr class="us"><th scope="row">NXFS FUSE</th><td>13,411</td><td>14,199</td><td>13,886</td><td>13,817</td><td>14,008</td><td class="med">13,886</td></tr><tr><th scope="row">NTFS (ntfs-3g)</th><td>12,956</td><td>13,062</td><td>12,917</td><td>12,914</td><td>13,164</td><td class="med">12,956</td></tr></tbody></table></div></section>
+<section class="btest reveal" id="fuse-rename_per_s"><h3>Rename files</h3><p class="mute">Rename each of them.</p><div class="perf wide"><div><div class="m"><span>Median of 5 runs</span><b>files/s</b></div>
+<div class="b"><span>NXFS FUSE</span><span class="t"><i style="width:100.0%"></i></span><span class="v">17,635</span></div>
+<div class="b prev"><span>NTFS (ntfs-3g)</span><span class="t"><i style="width:50.2%"></i></span><span class="v">8,857</span></div>
+</div></div><div class="tscroll"><table class="bench"><thead><tr><th scope="col">Filesystem</th><th scope="col">Run 1</th><th scope="col">Run 2</th><th scope="col">Run 3</th><th scope="col">Run 4</th><th scope="col">Run 5</th><th scope="col">Median</th></tr></thead><tbody><tr class="us"><th scope="row">NXFS FUSE</th><td>17,176</td><td>17,635</td><td>17,828</td><td>17,743</td><td>17,229</td><td class="med">17,635</td></tr><tr><th scope="row">NTFS (ntfs-3g)</th><td>8,857</td><td>8,900</td><td>8,780</td><td>8,744</td><td>8,985</td><td class="med">8,857</td></tr></tbody></table></div></section>
+<section class="btest reveal" id="fuse-unlink_per_s"><h3>Delete files</h3><p class="mute">Delete each of them.</p><div class="perf wide"><div><div class="m"><span>Median of 5 runs</span><b>files/s</b></div>
+<div class="b"><span>NXFS FUSE</span><span class="t"><i style="width:100.0%"></i></span><span class="v">25,253</span></div>
+<div class="b prev"><span>NTFS (ntfs-3g)</span><span class="t"><i style="width:73.6%"></i></span><span class="v">18,582</span></div>
+</div></div><div class="tscroll"><table class="bench"><thead><tr><th scope="col">Filesystem</th><th scope="col">Run 1</th><th scope="col">Run 2</th><th scope="col">Run 3</th><th scope="col">Run 4</th><th scope="col">Run 5</th><th scope="col">Median</th></tr></thead><tbody><tr class="us"><th scope="row">NXFS FUSE</th><td>24,808</td><td>25,383</td><td>25,253</td><td>25,782</td><td>25,169</td><td class="med">25,253</td></tr><tr><th scope="row">NTFS (ntfs-3g)</th><td>18,582</td><td>18,659</td><td>18,466</td><td>18,902</td><td>18,399</td><td class="med">18,582</td></tr></tbody></table></div></section>
+<section class="btest reveal" id="fuse-stat_per_s"><h3>Read attributes (stat)</h3><p class="mute">Read the attributes of each of them.</p><div class="perf wide"><div><div class="m"><span>Median of 5 runs</span><b>files/s</b></div>
+<div class="b"><span>NXFS FUSE</span><span class="t"><i style="width:100.0%"></i></span><span class="v">286,248</span></div>
+<div class="b prev"><span>NTFS (ntfs-3g)</span><span class="t"><i style="width:10.2%"></i></span><span class="v">29,300</span></div>
+</div></div><div class="tscroll"><table class="bench"><thead><tr><th scope="col">Filesystem</th><th scope="col">Run 1</th><th scope="col">Run 2</th><th scope="col">Run 3</th><th scope="col">Run 4</th><th scope="col">Run 5</th><th scope="col">Median</th></tr></thead><tbody><tr class="us"><th scope="row">NXFS FUSE</th><td>286,248</td><td>285,929</td><td>285,662</td><td>288,730</td><td>289,636</td><td class="med">286,248</td></tr><tr><th scope="row">NTFS (ntfs-3g)</th><td>29,452</td><td>29,324</td><td>28,478</td><td>28,702</td><td>29,300</td><td class="med">29,300</td></tr></tbody></table></div></section>
+<section class="btest reveal" id="fuse-readdir_entries_per_s"><h3>List a directory</h3><p class="mute">List the directory 20 times.</p><div class="perf wide"><div><div class="m"><span>Median of 5 runs</span><b>entries/s</b></div>
+<div class="b"><span>NXFS FUSE</span><span class="t"><i style="width:100.0%"></i></span><span class="v">4,626,985</span></div>
+<div class="b prev"><span>NTFS (ntfs-3g)</span><span class="t"><i style="width:60.5%"></i></span><span class="v">2,799,588</span></div>
+</div></div><div class="tscroll"><table class="bench"><thead><tr><th scope="col">Filesystem</th><th scope="col">Run 1</th><th scope="col">Run 2</th><th scope="col">Run 3</th><th scope="col">Run 4</th><th scope="col">Run 5</th><th scope="col">Median</th></tr></thead><tbody><tr class="us"><th scope="row">NXFS FUSE</th><td>4,667,515</td><td>4,614,823</td><td>4,626,985</td><td>4,505,597</td><td>4,645,718</td><td class="med">4,626,985</td></tr><tr><th scope="row">NTFS (ntfs-3g)</th><td>2,831,909</td><td>2,799,588</td><td>2,813,784</td><td>2,763,126</td><td>2,760,538</td><td class="med">2,799,588</td></tr></tbody></table></div></section>
+<section class="btest reveal" id="fuse-small_files_per_s"><h3>Write files of 4 KiB</h3><p class="mute">Write 10,000 files in 20 directories, then <code>sync</code> and <code>fsync</code> of the directory.</p><div class="perf wide"><div><div class="m"><span>Median of 5 runs</span><b>files/s</b></div>
+<div class="b"><span>NXFS FUSE</span><span class="t"><i style="width:100.0%"></i></span><span class="v">7,205</span></div>
+<div class="b prev"><span>NTFS (ntfs-3g)</span><span class="t"><i style="width:92.9%"></i></span><span class="v">6,696</span></div>
+</div></div><div class="tscroll"><table class="bench"><thead><tr><th scope="col">Filesystem</th><th scope="col">Run 1</th><th scope="col">Run 2</th><th scope="col">Run 3</th><th scope="col">Run 4</th><th scope="col">Run 5</th><th scope="col">Median</th></tr></thead><tbody><tr class="us"><th scope="row">NXFS FUSE</th><td>7,205</td><td>7,100</td><td>7,256</td><td>7,144</td><td>7,357</td><td class="med">7,205</td></tr><tr><th scope="row">NTFS (ntfs-3g)</th><td>6,673</td><td>6,739</td><td>6,699</td><td>6,592</td><td>6,696</td><td class="med">6,696</td></tr></tbody></table></div></section>
+<section class="btest reveal" id="fuse-cold_ls_ms"><h3>List a directory tree, cold cache</h3><p class="mute"><code>ls -lR</code> of these files after a remount. Lower is better.</p><div class="perf wide"><div><div class="m"><span>Median of 5 runs</span><b>ms</b></div>
+<div class="b"><span>NXFS FUSE</span><span class="t"><i style="width:42.3%"></i></span><span class="v">477</span></div>
+<div class="b prev"><span>NTFS (ntfs-3g)</span><span class="t"><i style="width:100.0%"></i></span><span class="v">1,128</span></div>
+</div></div><div class="tscroll"><table class="bench"><thead><tr><th scope="col">Filesystem</th><th scope="col">Run 1</th><th scope="col">Run 2</th><th scope="col">Run 3</th><th scope="col">Run 4</th><th scope="col">Run 5</th><th scope="col">Median</th></tr></thead><tbody><tr class="us"><th scope="row">NXFS FUSE</th><td>477</td><td>482</td><td>514</td><td>474</td><td>473</td><td class="med">477</td></tr><tr><th scope="row">NTFS (ntfs-3g)</th><td>1,145</td><td>1,128</td><td>1,122</td><td>1,211</td><td>1,097</td><td class="med">1,128</td></tr></tbody></table></div></section>
+<section class="btest reveal" id="fuse-seq_write_MiBs"><h3>Write a large file</h3><p class="mute">512 MiB in calls of 1 MiB, then <code>fsync</code>.</p><div class="perf wide"><div><div class="m"><span>Median of 5 runs</span><b>MiB/s</b></div>
+<div class="b"><span>NXFS FUSE</span><span class="t"><i style="width:100.0%"></i></span><span class="v">1,008</span></div>
+<div class="b prev"><span>NTFS (ntfs-3g)</span><span class="t"><i style="width:63.4%"></i></span><span class="v">639</span></div>
+</div></div><div class="tscroll"><table class="bench"><thead><tr><th scope="col">Filesystem</th><th scope="col">Run 1</th><th scope="col">Run 2</th><th scope="col">Run 3</th><th scope="col">Run 4</th><th scope="col">Run 5</th><th scope="col">Median</th></tr></thead><tbody><tr class="us"><th scope="row">NXFS FUSE</th><td>1,008</td><td>1,017</td><td>987</td><td>1,014</td><td>981</td><td class="med">1,008</td></tr><tr><th scope="row">NTFS (ntfs-3g)</th><td>607</td><td>639</td><td>439</td><td>645</td><td>647</td><td class="med">639</td></tr></tbody></table></div></section>
+<section class="btest reveal" id="fuse-read_MiBs"><h3>Read a large file</h3><p class="mute">512 MiB, after a remount.</p><div class="perf wide"><div><div class="m"><span>Median of 5 runs</span><b>MiB/s</b></div>
+<div class="b"><span>NXFS FUSE</span><span class="t"><i style="width:100.0%"></i></span><span class="v">985</span></div>
+<div class="b prev"><span>NTFS (ntfs-3g)</span><span class="t"><i style="width:48.6%"></i></span><span class="v">479</span></div>
+</div></div><div class="tscroll"><table class="bench"><thead><tr><th scope="col">Filesystem</th><th scope="col">Run 1</th><th scope="col">Run 2</th><th scope="col">Run 3</th><th scope="col">Run 4</th><th scope="col">Run 5</th><th scope="col">Median</th></tr></thead><tbody><tr class="us"><th scope="row">NXFS FUSE</th><td>974</td><td>992</td><td>974</td><td>985</td><td>1,006</td><td class="med">985</td></tr><tr><th scope="row">NTFS (ntfs-3g)</th><td>475</td><td>486</td><td>482</td><td>478</td><td>479</td><td class="med">479</td></tr></tbody></table></div></section>
+<section class="btest reveal" id="fuse-rand4k_fsync_iops"><h3>Write 4 KiB and fsync</h3><p class="mute">At random positions of a 64 MiB file, for 8 seconds.</p><div class="perf wide"><div><div class="m"><span>Median of 5 runs</span><b>writes/s</b></div>
+<div class="b prev"><span>NTFS (ntfs-3g)</span><span class="t"><i style="width:100.0%"></i></span><span class="v">548</span></div>
+<div class="b"><span>NXFS FUSE</span><span class="t"><i style="width:48.5%"></i></span><span class="v">266</span></div>
+</div></div><div class="tscroll"><table class="bench"><thead><tr><th scope="col">Filesystem</th><th scope="col">Run 1</th><th scope="col">Run 2</th><th scope="col">Run 3</th><th scope="col">Run 4</th><th scope="col">Run 5</th><th scope="col">Median</th></tr></thead><tbody><tr class="us"><th scope="row">NXFS FUSE</th><td>259</td><td>284</td><td>266</td><td>295</td><td>252</td><td class="med">266</td></tr><tr><th scope="row">NTFS (ntfs-3g)</th><td>506</td><td>548</td><td>512</td><td>656</td><td>596</td><td class="med">548</td></tr></tbody></table></div></section>
+<section class="btest reveal" id="fuse-rewrite4k_round1_per_s"><h3>Random 4 KiB overwrites, first pass</h3><p class="mute">4,096 writes into a 256 MiB file, then one <code>fsync</code>.</p><div class="perf wide"><div><div class="m"><span>Median of 5 runs</span><b>writes/s</b></div>
+<div class="b"><span>NXFS FUSE</span><span class="t"><i style="width:100.0%"></i></span><span class="v">19,107</span></div>
+<div class="b prev"><span>NTFS (ntfs-3g)</span><span class="t"><i style="width:97.1%"></i></span><span class="v">18,550</span></div>
+</div></div><div class="tscroll"><table class="bench"><thead><tr><th scope="col">Filesystem</th><th scope="col">Run 1</th><th scope="col">Run 2</th><th scope="col">Run 3</th><th scope="col">Run 4</th><th scope="col">Run 5</th><th scope="col">Median</th></tr></thead><tbody><tr class="us"><th scope="row">NXFS FUSE</th><td>19,107</td><td>19,846</td><td>18,834</td><td>19,295</td><td>18,279</td><td class="med">19,107</td></tr><tr><th scope="row">NTFS (ntfs-3g)</th><td>17,445</td><td>18,550</td><td>19,547</td><td>19,867</td><td>18,550</td><td class="med">18,550</td></tr></tbody></table></div></section>
+<section class="btest reveal" id="fuse-rewrite4k_round6_per_s"><h3>Random 4 KiB overwrites, sixth pass</h3><p class="mute">The same file after five earlier passes, to show the effect of fragmentation.</p><div class="perf wide"><div><div class="m"><span>Median of 5 runs</span><b>writes/s</b></div>
+<div class="b prev"><span>NTFS (ntfs-3g)</span><span class="t"><i style="width:100.0%"></i></span><span class="v">22,638</span></div>
+<div class="b"><span>NXFS FUSE</span><span class="t"><i style="width:74.3%"></i></span><span class="v">16,824</span></div>
+</div></div><div class="tscroll"><table class="bench"><thead><tr><th scope="col">Filesystem</th><th scope="col">Run 1</th><th scope="col">Run 2</th><th scope="col">Run 3</th><th scope="col">Run 4</th><th scope="col">Run 5</th><th scope="col">Median</th></tr></thead><tbody><tr class="us"><th scope="row">NXFS FUSE</th><td>17,226</td><td>16,722</td><td>16,480</td><td>17,186</td><td>16,824</td><td class="med">16,824</td></tr><tr><th scope="row">NTFS (ntfs-3g)</th><td>22,979</td><td>22,638</td><td>22,601</td><td>22,818</td><td>21,815</td><td class="med">22,638</td></tr></tbody></table></div></section>
+<section class="btest reveal" id="fuse-sqlite_updates_per_s"><h3>SQLite</h3><p class="mute">40 transactions of 500 random updates each, in WAL mode.</p><div class="perf wide"><div><div class="m"><span>Median of 5 runs</span><b>rows/s</b></div>
+<div class="b prev"><span>NTFS (ntfs-3g)</span><span class="t"><i style="width:100.0%"></i></span><span class="v">8,034</span></div>
+<div class="b"><span>NXFS FUSE</span><span class="t"><i style="width:54.4%"></i></span><span class="v">4,370</span></div>
+</div></div><div class="tscroll"><table class="bench"><thead><tr><th scope="col">Filesystem</th><th scope="col">Run 1</th><th scope="col">Run 2</th><th scope="col">Run 3</th><th scope="col">Run 4</th><th scope="col">Run 5</th><th scope="col">Median</th></tr></thead><tbody><tr class="us"><th scope="row">NXFS FUSE</th><td>4,423</td><td>4,308</td><td>4,393</td><td>4,323</td><td>4,370</td><td class="med">4,370</td></tr><tr><th scope="row">NTFS (ntfs-3g)</th><td>8,080</td><td>7,890</td><td>8,034</td><td>8,088</td><td>7,863</td><td class="med">8,034</td></tr></tbody></table></div></section>
+<!-- /BENCH fuse -->
+  </div>
+</section>
+<section class="stage" id="sata" aria-labelledby="sata-t">
+  <div class="wrap">
+    <div class="stage-head reveal">
+      <div class="stamp"><span class="ts">Second computer</span></div>
+      <h2 id="sata-t">SATA SSD.</h2>
+      <p class="lead">A small server from 2013 (Intel Core i5-3340S) with an entry-level SATA SSD; a virtual machine with 3 processors, three rounds. Other services were running with a low load. bcachefs and F2FS were not measured.</p>
+    </div>
+    <div class="tscroll reveal"><table class="bench"><thead><tr><th scope="col">Median of three runs</th><th scope="col">NXFS, kernel</th><th scope="col">ext4</th><th scope="col">XFS</th><th scope="col">Btrfs</th><th scope="col">ZFS</th><th scope="col">NXFS, FUSE</th><th scope="col">ntfs-3g, FUSE</th></tr></thead><tbody><tr><th scope="row">Write a large file, MiB/s</th><td>241</td><td>237</td><td>241</td><td>212</td><td>242</td><td>247</td><td>190</td></tr><tr><th scope="row">Read a large file, MiB/s</th><td>260</td><td>270</td><td>270</td><td>266</td><td>269</td><td>240</td><td>160</td></tr><tr><th scope="row">Write 4 KiB and <code>fsync</code>, per second</th><td>721</td><td>388</td><td>511</td><td>374</td><td>1,320</td><td>565</td><td>1,032</td></tr><tr><th scope="row">Create empty files, per second</th><td>35,306</td><td>33,840</td><td>33,568</td><td>42,943</td><td>25,882</td><td>8,991</td><td>9,256</td></tr><tr><th scope="row">Rename, per second</th><td>31,728</td><td>34,551</td><td>47,038</td><td>34,571</td><td>26,803</td><td>11,130</td><td>6,341</td></tr><tr><th scope="row">Delete, per second</th><td>36,637</td><td>76,401</td><td>44,240</td><td>38,451</td><td>24,746</td><td>14,425</td><td>12,688</td></tr><tr><th scope="row">Files of 4 KiB, with <code>sync</code> and <code>fsync</code> of the directory, per second</th><td>10,226</td><td>9,720</td><td>7,771</td><td>11,017</td><td>10,636</td><td>4,074</td><td>3,928</td></tr><tr><th scope="row">Random 4 KiB overwrites, sixth pass, per second</th><td>16,813</td><td>35,070</td><td>40,927</td><td>27,150</td><td>3,248</td><td>8,802</td><td>11,849</td></tr><tr><th scope="row">SQLite, updates per second</th><td>9,397</td><td>15,981</td><td>16,561</td><td>10,642</td><td>9,833</td><td>2,274</td><td>4,739</td></tr><tr><th scope="row"><code>ls -lR</code> of 10,000 files, cold cache, ms (lower is better)</th><td>621</td><td>289</td><td>282</td><td>330</td><td>337</td><td>746</td><td>1,907</td></tr></tbody></table></div>
+  </div>
+</section>
+</main>
+
+<footer class="end" aria-labelledby="end-title">
+  <div class="wrap">
+<h2 id="end-title" class="tuned">Results from <span>other computers</span></h2>
+    <p class="lead">Measurements on other hardware are welcome in the <a href="https://github.com/nxfs-org/nxfs/issues">issue tracker</a>, including unfavourable ones.</p>
+  </div>
+  <div class="evo-family" role="navigation" aria-label="EVO sites">
+    <span class="evo-family-label">EVO family</span>
+    <a href="https://evovhil.com/">EVO vHIL</a>
+    <a href="https://bms.evovhil.com/">BMS</a>
+    <a href="https://nxfs.org/" aria-current="page">NXFS</a>
+    <a href="https://vishal.evovhil.com/">Vishal Bagade</a>
+    <span class="evo-family-copy">&copy; 2026 Vishal Bagade</span>
+  </div>
+</footer>
+</body>
+</html>

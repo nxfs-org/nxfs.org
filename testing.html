@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <title>NXFS testing: methods, results and limitations</title>
+  <meta name="description" content="How NXFS is tested: simulated power loss at every write, damaged volumes, failing drives, physical disconnection of a drive, and what has not been tested.">
+  <meta name="theme-color" content="#05070d">
+  <meta name="color-scheme" content="dark">
+  <link rel="canonical" href="https://nxfs.org/testing.html">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="NXFS testing: methods, results and limitations">
+  <meta property="og:description" content="How NXFS is tested: simulated power loss at every write, damaged volumes, failing drives, physical disconnection of a drive, and what has not been tested.">
+  <meta property="og:url" content="https://nxfs.org/testing.html">
+  <meta property="og:site_name" content="NXFS">
+  <meta property="og:image" content="https://nxfs.org/assets/img/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="NXFS: a modern filesystem written in Rust">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="NXFS testing: methods, results and limitations">
+  <meta name="twitter:description" content="How NXFS is tested: simulated power loss at every write, damaged volumes, failing drives, physical disconnection of a drive, and what has not been tested.">
+  <meta name="twitter:image" content="https://nxfs.org/assets/img/og.png">
+  <meta name="author" content="Vishal Bagade">
+  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/css/nxfs.css">
+  <link rel="stylesheet" href="assets/css/xmas.css">
+  <script defer src="assets/js/xmas.js"></script>
+  <script defer src="assets/js/main.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<div class="blockmap" aria-hidden="true"></div>
+
+<header class="topbar">
+  <div class="wrap">
+    <a class="brand" href="./" aria-label="NXFS home">
+      <img class="mark" src="assets/img/nxfs-mark.svg" alt="" width="20" height="20">
+      <img class="word" src="assets/img/nxfs-wordmark.svg" alt="NXFS" width="73" height="15">
+    </a>
+    <nav class="topnav" aria-label="Pages">
+      <a href="./">Overview</a>
+      <a href="design.html">Design</a>
+      <a href="testing.html" aria-current="page">Testing</a>
+      <a href="benchmarks.html">Benchmarks</a>
+      <a class="ext" href="https://github.com/nxfs-org/nxfs">Source</a>
+    </nav>
+  </div>
+  <div class="progress" aria-hidden="true"></div>
+</header>
+
+<main id="main">
+<section class="hero" id="top" aria-labelledby="hero-title">
+  <div class="wrap">
+    <div class="stamp"><span class="ts">Testing · v1.0.0-alpha</span></div>
+    <h1 id="hero-title">Designed to detect <span class="o">data loss</span>.</h1>
+    <p class="lead">Every test compares file contents and checks the complete volume. This page describes the methods, the results for the release, and what has not been tested.</p>
+    <ul class="chips" aria-label="At a glance"><li><span class="chip chip--pass">9,053 jobs, 0 failed</span></li><li><span class="chip chip--info">December 2026</span></li><li><span class="chip chip--pending">Alpha release</span></li></ul>
+    <a class="scroll-cue" href="#results"><i aria-hidden="true"></i>Results</a>
+  </div>
+</section>
+<section class="stage" id="results" aria-labelledby="results-t">
+  <div class="wrap">
+    <div class="stage-head reveal">
+      <div class="stamp"><span class="ts">Results</span></div>
+      <h2 id="results-t">Complete verification of the release.</h2>
+      <p class="lead">All tests ran on x86-64 with Linux 7.0. A job is one test in one build configuration, one test of a mounted volume, or one series of randomised operations.</p>
+    </div>
+    <div class="grid g4 reveal">
+      <div class="stat good"><span class="n">9,053</span><span class="k">jobs, 0 failed</span></div>
+      <div class="stat good"><span class="n">1,485</span><span class="k">library tests, in up to five build configurations</span></div>
+      <div class="stat good"><span class="n">640,000</span><span class="k">damaged volumes and pools, 0 panics</span></div>
+      <div class="stat good"><span class="n">8,000</span><span class="k">randomised pool histories with failing members</span></div>
+    </div>
+  </div>
+</section>
+<section class="stage" id="methods" aria-labelledby="methods-t">
+  <div class="wrap">
+    <div class="stage-head reveal">
+      <div class="stamp"><span class="ts">Methods</span></div>
+      <h2 id="methods-t">What the tests do.</h2>
+      <p class="lead">The tests are part of the source code. <a href="https://github.com/nxfs-org/nxfs/blob/main/docs/TESTING.md">Testing</a> describes how to run them.</p>
+    </div>
+    <div class="rows reveal">
+      <div class="row"><span class="what">Simulated power loss</span><span class="res">every write</span><span class="meta">the workload is interrupted at each individual write, with later writes reordered, omitted or incomplete; the recovery is interrupted in the same way</span></div>
+      <div class="row"><span class="what">Comparison with a regular directory</span><span class="res">160 series</span><span class="meta">1,500 random file operations each; contents and attributes must be identical</span></div>
+      <div class="row"><span class="what">Damaged volumes</span><span class="res">640,000</span><span class="meta">modified volumes and pools are opened, read, checked, repaired and used; errors are acceptable, panics and endless loops are not</span></div>
+      <div class="row"><span class="what">Failing devices and memory</span><span class="res">every operation</span><span class="meta">each read, write, flush and memory allocation fails once</span></div>
+      <div class="row"><span class="what">Pools</span><span class="res">8,000 histories</span><span class="meta">members fail, return with outdated contents, and are replaced and rebuilt, with interruptions at each step</span></div>
+      <div class="row"><span class="what">Full volumes</span><span class="res">every release</span><span class="meta">it must always be possible to empty a volume, and no commit may fail for lack of space</span></div>
+      <div class="row"><span class="what">Forward compatibility</span><span class="res">every release</span><span class="meta">volumes with features that do not exist yet must remain intact</span></div>
+      <div class="row"><span class="what">Mounted volumes</span><span class="res">53 scenarios</span><span class="meta">in six configurations: encrypted and unencrypted, each with default options, <code>writeback</code> and one thread</span></div>
+      <div class="row"><span class="what">pjdfstest</span><span class="res">0 failed</span><span class="meta">run as root on a FUSE mount: all 238 test files, 8,789 assertions passed; 9 further assertions are marked by the suite itself as not expected to pass on Linux</span></div>
+      <div class="row"><span class="what">xfstests</span><span class="res">157 passed, 3 failed</span><span class="meta">224 applicable tests of the generic group, run as root on a FUSE mount; 64 were skipped by the suite because a feature, tool or user account is not available. With <code>writeback</code>: 158 passed, 2 failed. The failed tests require overlayfs on top of the volume, a second mount point that the test setup does not permit, or data that remains unwritten in the page cache with the default options (<a href="https://github.com/nxfs-org/nxfs/blob/main/docs/TESTING.md">details</a>)</span></div>
+      <div class="row"><span class="what">Bare metal and UEFI</span><span class="res">8 builds</span><span class="meta">x86-64, ARM and RISC-V without an operating system, and UEFI, in debug and release mode</span></div>
+    </div>
+  </div>
+</section>
+<section class="stage" id="power" aria-labelledby="power-t">
+  <div class="wrap">
+    <div class="stage-head reveal">
+      <div class="stamp"><span class="ts">Physical power loss</span></div>
+      <h2 id="power-t">Drives disconnected during writes.</h2>
+      <p class="lead">In December 2026, the cable of two drives was disconnected twelve times each while files were being written, replaced and deleted and snapshots were being created: a USB flash drive, and an NVMe drive in a USB enclosure. A second program kept writing large files to the NVMe drive.</p>
+    </div>
+    <div class="rows reveal">
+      <div class="row"><span class="what">USB flash drive</span><span class="res">12 of 12</span><span class="meta">no errors reported by <code>fsck</code>; all 1,326 files confirmed by <code>fsync</code> and 24 snapshots present and correct at the end</span></div>
+      <div class="row"><span class="what">NVMe drive</span><span class="res">12 of 12</span><span class="meta">no errors reported by <code>fsck</code>; all 712 files confirmed by <code>fsync</code> and 23 snapshots present and correct at the end; the drive itself counted 12 unsafe shutdowns</span></div>
+      <div class="row"><span class="what">Mount options</span><span class="res">3</span><span class="meta">four disconnections of each drive with the default options, <code>-o sync</code> and <code>-o writeback</code></span></div>
+    </div>
+  </div>
+</section>
+<section class="stage" id="kernel" aria-labelledby="kernel-t">
+  <div class="wrap">
+    <div class="stage-head reveal">
+      <div class="stamp"><span class="ts">Kernel module</span></div>
+      <h2 id="kernel-t">Preview, tested in virtual machines.</h2>
+      <p class="lead">The Linux kernel module is an experimental preview for single-device volumes. It must not be used for production data.</p>
+    </div>
+    <div class="rows reveal" aria-label="Kernel module suites, passed tests">
+      <div class="row"><span class="what">Reading and writing</span><span class="res">28 of 28</span><span class="meta">cached and direct access, truncation, full volumes</span></div>
+      <div class="row"><span class="what">Names and attributes</span><span class="res">8 of 8</span><span class="meta">creation, renaming, deletion, extended attributes, ACLs</span></div>
+      <div class="row"><span class="what">Shared memory mappings</span><span class="res">23 of 23</span><span class="meta">including nearly full volumes</span></div>
+      <div class="row"><span class="what">Low memory</span><span class="res">9 of 9</span><span class="meta">under memory pressure</span></div>
+      <div class="row"><span class="what">Power loss</span><span class="res">8 of 8</span><span class="meta">the virtual machine is stopped without warning</span></div>
+      <div class="row"><span class="what">Damaged volumes</span><span class="res">91 of 91</span><span class="meta">errors instead of kernel faults</span></div>
+      <div class="row"><span class="what">Volumes that were not closed</span><span class="res">42 of 42</span><span class="meta"></span></div>
+      <div class="row"><span class="what">Internal errors</span><span class="res">40 of 40</span><span class="meta">an error in the engine disables the volume, not the system</span></div>
+    </div>
+    <p class="excerpt-note">The write suites also passed on a kernel with lock checking, memory debugging and failing allocations.</p>
+  </div>
+</section>
+<section class="stage" id="examples" aria-labelledby="examples-t">
+  <div class="wrap">
+    <div class="stage-head reveal">
+      <div class="stamp"><span class="ts">In practice</span></div>
+      <h2 id="examples-t">Detection and repair.</h2>
+      <p class="lead">Unmodified output of <code>v1.0.0-alpha</code>; notes about older commits are omitted. In both examples, a single byte of the volume was overwritten.</p>
+    </div>
+    <div class="grid g2">
+    <div class="term reveal">
+      <div class="term-bar"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span>single device: damage is reported, not returned</span></div>
+<pre><span class="p">$ nxfs cat disk.img /docs/GUIDE.md</span>
+<span class="k">illegal byte sequence (on-disk corruption detected)</span>
+
+<span class="p">$ nxfs fsck disk.img</span>
+<span class="k">CORRUPT: block 101: checksum mismatch</span>
+note: damaged file: /docs/GUIDE.md (subvolume 256, 1 block)
+note: damaged file: /docs/GUIDE.md (subvolume 257, 1 block)
+nxfs fsck: 1 corruption finding(s), 0 leak(s), 0 pending
+nxfs fsck: problems found</pre>
+    </div>
+    <div class="term reveal">
+      <div class="term-bar"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span>mirror: the damaged copy is repaired</span></div>
+<pre><span class="p">$ nxfs scrub a.img,b.img</span>
+scrub: 197 blocks, 394 copies, 1 bad, 1 healed,
+  0 unrecoverable, 0 unverifiable mismatches
+
+<span class="p">$ nxfs scrub a.img,b.img</span>
+scrub: 197 blocks, 394 copies, 0 bad, 0 healed,
+  0 unrecoverable, 0 unverifiable mismatches
+
+<span class="p">$ nxfs fsck a.img,b.img</span>
+nxfs fsck: 0 corruption finding(s), 0 leak(s), 0 pending</pre>
+    </div>
+    </div>
+  </div>
+</section>
+<section class="stage" id="untested" aria-labelledby="untested-t">
+  <div class="wrap">
+    <div class="stage-head reveal">
+      <div class="stamp"><span class="ts">Limitations</span></div>
+      <h2 id="untested-t">What has not been tested.</h2>
+      <p class="lead">These areas are open. Reports are welcome, including those of successful tests.</p>
+    </div>
+    <div class="gaps reveal">
+      <div class="gap-item"><span class="chip chip--untested">Not tested</span><span class="t">Long-term use</span><p>NXFS has not yet been in long-term daily use. Keep a second copy of all data.</p></div>
+      <div class="gap-item"><span class="chip chip--untested">Not tested</span><span class="t">Power loss of internal drives</span><p>The physical tests cover a USB flash drive and an NVMe drive in a USB enclosure. For drives connected directly by PCIe or SATA, power loss has only been simulated.</p></div>
+      <div class="gap-item"><span class="chip chip--untested">Emulation only</span><span class="t">ARM hardware</span><p>The library tests and mounted volumes were tested under emulation (<a href="https://github.com/nxfs-org/nxfs/blob/main/docs/PLATFORMS.md">platforms</a>).</p></div>
+      <div class="gap-item"><span class="chip chip--untested">Not reviewed</span><span class="t">Encryption</span><p>The encryption has not been reviewed by an independent party and is provided for test data only.</p></div>
+      <div class="gap-item"><span class="chip chip--untested">Not tested</span><span class="t">NFS export</span><p>Exporting a mounted volume over NFS has not been tested.</p></div>
+    </div>
+  </div>
+</section>
+</main>
+
+<!-- ═══════════════════════════ END ═══════════════════════════ -->
+<footer class="end" aria-labelledby="end-title">
+  <div class="wrap">
+<h2 id="end-title" class="tuned">Run the tests <span>yourself</span></h2>
+    <p class="lead">No root privileges or spare drive are required. Report results in the <a href="https://github.com/nxfs-org/nxfs/issues">issue tracker</a>.</p>
+  </div>
+  <div class="evo-family" role="navigation" aria-label="EVO sites">
+    <span class="evo-family-label">EVO family</span>
+    <a href="https://evovhil.com/">EVO vHIL</a>
+    <a href="https://bms.evovhil.com/">BMS</a>
+    <a href="https://nxfs.org/" aria-current="page">NXFS</a>
+    <a href="https://vishal.evovhil.com/">Vishal Bagade</a>
+    <span class="evo-family-copy">&copy; 2026 Vishal Bagade</span>
+  </div>
+</footer>
+</body>
+</html>

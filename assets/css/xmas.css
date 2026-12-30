@@ -1,0 +1,23 @@
+/* Christmas dress. assets/js/xmas.js turns it on until 6 January. To take it
+   off for good, remove the two files and their two lines in each page. */
+.xmas .topbar::after {
+  content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 14px; pointer-events: none;
+  background:
+    radial-gradient(circle at 12px 7px, #ff6b6b 2.5px, rgba(255,107,107,.25) 3px, transparent 6px),
+    radial-gradient(circle at 40px 9px, #f2b84b 2.5px, rgba(242,184,75,.25) 3px, transparent 6px),
+    radial-gradient(circle at 68px 7px, #3ddc97 2.5px, rgba(61,220,151,.25) 3px, transparent 6px),
+    radial-gradient(circle at 96px 9px, #5cc8ff 2.5px, rgba(92,200,255,.25) 3px, transparent 6px);
+  background-size: 112px 14px;
+  animation: xmas-twinkle 3.2s ease-in-out infinite;
+}
+@keyframes xmas-twinkle { 50% { opacity: .55; } }
+.xmas .brand { position: relative; }
+.xmas .brand::before {
+  content: ""; position: absolute; left: -5px; top: -9px; width: 19px; height: 15px; transform: rotate(-16deg);
+  background: url("../img/hat.svg") center / contain no-repeat;
+}
+.xmas-snow { position: fixed; inset: 0; z-index: -1; pointer-events: none; width: 100%; height: 100%; }
+.xmas-wish { display: none; }
+.xmas .xmas-wish { display: inline-flex; }
+.chip--xmas { color: #ff8f8f; } .chip--xmas::before { content: "❄"; }
+@media print { .xmas-snow, .xmas .topbar::after, .xmas .brand::before { display: none; } }
